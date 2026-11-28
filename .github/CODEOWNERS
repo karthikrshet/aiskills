@@ -1,0 +1,8 @@
+# Every change needs a review from the maintainer.
+*                       @karthikrshet
+
+# Changes to skills, the CLI's file-writing code and CI get extra attention.
+/skills/                @karthikrshet
+/cli/aiskills/installer.py @karthikrshet
+/cli/aiskills/safety.py @karthikrshet
+/.github/               @karthikrshet

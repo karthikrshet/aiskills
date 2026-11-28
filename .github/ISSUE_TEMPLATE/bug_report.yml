@@ -1,0 +1,32 @@
+name: Bug report
+description: Something in the CLI, MCP server or a skill does not work.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: The command you ran and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Paste the full output. Remove any secrets first.
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: aiskills --version
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent
+      options: [Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, MCP client, Other / none]
+  - type: input
+    id: os
+    attributes:
+      label: OS and Python version

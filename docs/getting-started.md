@@ -16,26 +16,19 @@ This guide helps you get AISkills running in your project in under 10 minutes.
 
 ### Install the CLI
 
+AISkills is installed from GitHub (it is not on PyPI yet).
+
 ```bash
-pip install aiskills
+pipx install "git+https://github.com/karthikrshet/aiskills"
+# or: pip install "git+https://github.com/karthikrshet/aiskills"
 ```
 
 Verify installation:
 
 ```bash
 aiskills --version
-# aiskills 0.1.0
+# aiskills, version 0.2.0
 ```
-
-### Or use skills without installing
-
-If you just want to use individual skills without the CLI:
-
-```bash
-git clone https://github.com/karthikrshet/aiskills.git
-```
-
-Then copy the skill files you need into your project.
 
 ---
 
@@ -43,68 +36,45 @@ Then copy the skill files you need into your project.
 
 ```bash
 cd your-project
-aiskills init
+aiskills init --agent claude-code   # or codex, cursor, gemini, copilot, agents, all
 ```
 
-This creates two files:
+This creates:
 
 ```
 your-project/
-├── AGENTS.md     ← Instructions for your AI coding agent
-└── CONTEXT.md    ← Template to describe your project
+├── AGENTS.md                         ← Rules your AI coding agent reads first
+├── CONTEXT.md                        ← Template to describe your project
+└── .claude/skills/<skill>/SKILL.md   ← The 22 skills, where your agent looks for them
 ```
 
-**Next step:** Open `CONTEXT.md` and fill in your project details.
-
-The more detail you provide in `CONTEXT.md`, the better your agent will perform. At minimum, fill in:
-- Project purpose
-- Primary language and framework
-- Architecture type
-- Key conventions
+**Next step:** Open `CONTEXT.md` and replace the `[bracketed]` lines with your project details.
+At minimum, fill in the project purpose, language and framework, architecture and key conventions.
+Then run `aiskills doctor` to check the setup.
 
 ---
 
 ## Point Your Agent to AISkills
 
-### Claude Code
+| Agent | Command | Folder |
+|---|---|---|
+| Claude Code | `aiskills install claude-code` | `.claude/skills/` |
+| OpenAI Codex | `aiskills install codex` | `.agents/skills/` |
+| Cursor | `aiskills install cursor` | `.cursor/skills/` |
+| Gemini CLI | `aiskills install gemini` | `.gemini/skills/` |
+| GitHub Copilot | `aiskills install copilot` | `.github/skills/` |
+| Several agents at once | `aiskills install all` | all of the above that apply |
+
+Add `--global` to install for your user account instead of one project, and `--dry-run` to preview.
+Re-run the same command to update; skills you edited are kept unless you pass `--force`.
+
+### Any other agent
+
+Print a skill and paste it into the conversation:
 
 ```bash
-# Copy skills to your project's Claude skills directory
-mkdir -p .claude/skills
-cp -r /path/to/aiskills/skills/* .claude/skills/
-```
-
-Claude Code will auto-discover skills in `.claude/skills/` and activate them based on your task.
-
-### Gemini CLI
-
-```bash
-mkdir -p .agents/skills
-cp -r /path/to/aiskills/skills/* .agents/skills/
-```
-
-### Cursor
-
-Add to your `.cursorrules`:
-
-```
-When starting a new task, check the skills in .aiskills/skills/ and use the
-most relevant skill to guide your approach.
-```
-
-Then copy skills:
-
-```bash
-mkdir -p .aiskills/skills
-cp -r /path/to/aiskills/skills/* .aiskills/skills/
-```
-
-### Generic agents
-
-For any agent, include the skill content in your task description:
-
-```
-[Paste the content of SKILL.md here, or instruct the agent to read it]
+aiskills show bug-diagnosis
+aiskills workflow bug-fixing
 ```
 
 See [adapters/](../adapters/) for agent-specific setup guides.

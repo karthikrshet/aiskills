@@ -1,0 +1,6 @@
+include README.md LICENSE CHANGELOG.md AGENTS.md CONTEXT.md setup.py
+recursive-include skills *.md
+recursive-include templates *.md
+recursive-include workflows *.md
+recursive-include adapters *.md
+global-exclude __pycache__ *.pyc

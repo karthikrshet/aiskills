@@ -6,7 +6,42 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [0.2.0] — 2026-11-28
+
+### Fixed
+
+- **The installed package had no skills.** A normal (non-editable) install looked for `skills/` next to the code, so `list`, `search`, `info`, `install` and the MCP server found nothing outside a source checkout. The skill library, templates, workflows and adapters are now bundled into the wheel and sdist.
+- **MCP `run_workflow` never worked in user projects.** It looked for `workflows/` inside the user's project instead of the library.
+- **`init` copied AISkills' own `CONTEXT.md` into user projects.** It now writes a proper template with placeholders that `doctor` recognises.
+- Install instructions pointed at `pip install aiskills`, which is not on PyPI. All docs and CLI messages now use the GitHub source.
+- Adapter guides used `cp -r skills/*`, which produced nested folders agents cannot read.
+- Packaging used the deprecated license table; now an SPDX expression.
+
+### Added
+
+- `aiskills install <agent>` for Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, the shared `.agents/skills` folder, or `all`; project or `--global` scope; `--skill`, `--dry-run`, `--force`.
+- Skills are written in the portable Agent Skills format, with linked templates copied alongside.
+- `aiskills uninstall` (removes only what it installed) and `aiskills status` (shows outdated and locally edited skills).
+- `aiskills init --agent …` to set up a project in one command.
+- `aiskills show`, `aiskills workflow`, `aiskills templates` and `aiskills new` (create SPEC/ADR/DESIGN … documents).
+- `--json` output for `list`, `search`, `info`, `status`, `workflow` and `templates`; `--category` and `--risk` filters for `list`; "did you mean" suggestions.
+- MCP tools `list_workflows`, `get_workflow` and `get_template`.
+- `doctor` checks whether skills are installed for an agent and up to date.
+
+### Security
+
+- Atomic writes, symlink refusal, path-containment checks for every write, strict skill-name validation, a size limit for skill files, and a manifest that cannot be used to delete files outside its folder.
+- MCP `validate_skills` and `check_doctor` refuse paths outside the project or library.
+
+### Repository rules
+
+- CI now enforces 85% coverage, runs on Python 3.10–3.13 plus Windows and macOS, and smoke-tests the built wheel from an empty project.
+- Added CODEOWNERS, a pull request checklist, issue forms and a pre-commit configuration.
+- Test suite grew from 84 to 132 tests.
+
+---
+
+## Hardening released in 0.2.0
 
 ### Changed
 
@@ -86,5 +121,5 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 Current status of all v0.1.0 skills: **alpha**
 
-[Unreleased]: https://github.com/karthikrshet/aiskills/compare/v0.1.0...HEAD
+[0.2.0]: https://github.com/karthikrshet/aiskills/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/karthikrshet/aiskills/releases/tag/v0.1.0

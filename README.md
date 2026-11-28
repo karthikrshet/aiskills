@@ -1,422 +1,420 @@
 # AISkills
 
-> **Reusable AI Engineering Skills for Coding Agents**
+**Engineering discipline for AI coding agents.** 22 open-source skills that make Claude Code, Codex, Cursor, Gemini CLI and Copilot work like a careful senior engineer: requirements before code, tests before features, evaluations before launch, human approval before anything risky.
 
 [![CI](https://github.com/karthikrshet/aiskills/actions/workflows/ci.yml/badge.svg)](https://github.com/karthikrshet/aiskills/actions/workflows/ci.yml)
 [![Validate Skills](https://github.com/karthikrshet/aiskills/actions/workflows/validate-skills.yml/badge.svg)](https://github.com/karthikrshet/aiskills/actions/workflows/validate-skills.yml)
-[![Tests](https://img.shields.io/badge/tests-84-brightgreen.svg)](tests/)
-[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](pyproject.toml)
+[![Tests](https://img.shields.io/badge/tests-132_passing-brightgreen.svg)](tests/)
+[![Python](https://img.shields.io/badge/python-3.10%20%E2%80%93%203.13-blue.svg)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.0--alpha-orange.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.0--alpha-orange.svg)](CHANGELOG.md)
 
----
-
-## Table of Contents
-
-1. [What is AISkills?](#what-is-aiskills)
-2. [The Core Concept](#the-core-concept)
-3. [The AISkills Difference](#the-aiskills-difference)
-4. [Canonical Skills Catalog (14 Skills)](#canonical-skills-catalog)
-   - [Software Engineering Skills](#software-engineering-skills)
-   - [AI Engineering Skills](#ai-engineering-skills)
-5. [Engineering Document Templates (7 Templates)](#engineering-document-templates)
-6. [Engineering Workflows (6 Pipelines)](#engineering-workflows)
-7. [Agent Platform Integration Guides](#agent-platform-integration-guides)
-   - [Claude Code](#1-claude-code)
-   - [Gemini CLI / Antigravity](#2-gemini-cli--antigravity)
-   - [Cursor](#3-cursor)
-   - [OpenAI Codex](#4-openai-codex)
-   - [Generic / Any Coding Agent](#5-generic--any-coding-agent)
-   - [Model Context Protocol (MCP)](#6-model-context-protocol-mcp)
-8. [CLI Installation and Usage](#cli-installation-and-usage)
-9. [Human-in-the-Loop Approval Model](#human-in-the-loop-approval-model)
-10. [AI Security by Design (OWASP GenAI Top 10)](#ai-security-by-design)
-11. [Evaluation Honesty Standard](#evaluation-honesty-standard)
-12. [Skill Authoring Guide](#skill-authoring-guide)
-13. [Testing and CI/CD](#testing-and-cicd)
-14. [Roadmap](#roadmap)
-15. [Contributing and License](#contributing-and-license)
-
----
-
-## What is AISkills?
-
-AI coding agents are capable executors, but they are inconsistent engineers:
-
-- They **jump straight to code generation** without understanding requirements or constraints.
-- They **invent architecture** without inspecting existing repository conventions.
-- They **skip testing, security audits, and evaluation**.
-- They have **no structured process** for AI-native challenges (RAG architectures, agent tool permissions, token budgets, hallucination rates, indirect prompt injection).
-
-**AISkills** solves this by providing a standardized, tool-agnostic **engineering playbook** for AI coding agents. It encodes disciplined engineering workflows into the machine-readable open `SKILL.md` format.
-
----
-
-## The Core Concept
-
-```text
-LLM          = Brain (Reasoning, Language Understanding, Code Generation)
-Coding Agent = Worker (File I/O, Command Execution, IDE Tooling)
-AISkills     = Engineering Playbook (Requirements -> Architecture -> TDD -> Evaluation -> Security -> Production)
+```bash
+pipx install "git+https://github.com/karthikrshet/aiskills"
+cd your-project
+aiskills init --agent claude-code
 ```
 
-An analogy: a licensed civil engineer does not begin pouring concrete the moment a building is requested. They survey the terrain, verify soil mechanics, draft blueprints, calculate load limits, document trade-offs, and obtain permits before construction. AISkills brings this exact engineering discipline to AI coding agents.
+That's it. Your agent now has 22 engineering skills, an `AGENTS.md` with safety rules, and a `CONTEXT.md` to describe your project.
 
 ---
 
-## The AISkills Difference
+## Contents
+
+- [Why AISkills](#why-aiskills)
+- [Quick start](#quick-start)
+- [Supported agents](#supported-agents)
+- [What's inside](#whats-inside)
+- [Commands](#commands)
+- [MCP server](#mcp-server)
+- [Safety rules](#safety-rules)
+- [Writing a skill](#writing-a-skill)
+- [Development](#development)
+- [Troubleshooting](#troubleshooting)
+- [Roadmap](#roadmap)
+
+---
+
+## Why AISkills
+
+Coding agents are fast executors but inconsistent engineers. Ask one to "build a RAG app for our docs" and it usually:
+
+- writes code before understanding what you want,
+- ignores the stack you already have and invents its own architecture,
+- skips tests, security review and evaluation,
+- reports "done" without measuring anything.
+
+The model is not the problem. Nobody gave it a process. AISkills is that process, written in the open `SKILL.md` format that every major coding agent now reads:
 
 ```text
-User: "Build a document Q&A RAG application for our internal docs."
+LLM          = the brain      (reasoning, language, code generation)
+Coding agent = the worker     (files, commands, IDE tools)
+AISkills     = the discipline (requirements → design → TDD → evaluation → security → production)
+```
 
-Without AISkills:
-└── Agent immediately writes arbitrary boilerplate using unverified libraries.
+**The same request, with and without AISkills:**
+
+```text
+"Build a document Q&A RAG app for our internal docs."
+
+Without AISkills:  writes boilerplate with whatever library it remembers.
 
 With AISkills:
-└── 1. Requirements Analysis   -> [SPEC.md] (Extract functional requirements, latency SLOs, cost budget)
-    2. Repository Discovery    -> Inspect existing stack (PostgreSQL + pgvector, FastAPI)
-    3. RAG Architecture Design -> [DESIGN.md + ADR.md] (Chunking strategy, embedding model, hybrid search)
-    4. Implementation Planning -> Ordered, reviewable steps with human approval gates
-    5. TDD Implementation      -> Write failing tests first for chunking, parser, and search
-    6. RAG Evaluation          -> [EVALUATION.md] (Measure faithfulness, answer relevancy, context precision)
-    7. AI Security Audit       -> [SECURITY.md] (OWASP GenAI LLM Top 10 defense against prompt injection)
-    8. Production Readiness    -> 11-point pre-deploy verification (fallbacks, observability, rate limits)
+  1. requirements-analysis   → SPEC.md (requirements, latency SLOs, cost budget)
+  2. repository-discovery    → finds PostgreSQL + pgvector and FastAPI already in use
+  3. rag-architecture        → DESIGN.md + ADR.md (chunking, embeddings, hybrid search)
+  4. implementation-planning → small, ordered steps, approved by you
+  5. tdd                     → failing tests first
+  6. rag-evaluation          → EVALUATION.md (faithfulness, relevancy, context precision)
+  7. ai-security-review      → SECURITY.md (OWASP GenAI Top 10, prompt injection)
+  8. production-readiness    → 11-point pre-deploy check
 ```
 
 ---
 
-## Why These Skills Exist: Fixing the 3 Classic Agent Failure Modes
+## Quick start
 
-AISkills is built to resolve the three most common failure modes developers encounter with Claude Code, Cursor, Codex, and coding agents:
+### 1. Install the CLI
 
-### 1. Misalignment: "The Agent Didn't Build What I Wanted"
-> *"No-one knows exactly what they want."* - David Thomas & Andrew Hunt, The Pragmatic Programmer
-
-- **The Problem:** The user provides a brief prompt ("add OAuth login"). The agent begins coding with unspoken assumptions, leading to massive rework when the result doesn't match the user's intent.
-- **The Fix:** An interactive grilling session ([`grill-with-docs`](skills/requirements/grill-with-docs/SKILL.md) / [`grill-me`](skills/requirements/grill-me/SKILL.md)). The agent interrogates the human on edge cases, domain models, permissions, and failure modes before touching code.
-
-### 2. Verbosity: "The Agent Is Too Wordy and Hallucinates Jargon"
-> *"With a ubiquitous language, conversations among developers and expressions of the code are all derived from the same domain model."* - Eric Evans, Domain-Driven Design
-
-- **The Problem:** Agents dropped into a repository use 20 vague words where 1 precise domain term will do.
-- **The Fix:** A shared **Ubiquitous Language** documented in [`CONTEXT.md`](CONTEXT.md). For example:
-  - *Before:* "There's an issue when a lesson inside a course section is given a spot on the file system."
-  - *After (Ubiquitous Language):* "There's a problem with the materialization cascade."
-  - Using [`grill-with-docs`](skills/requirements/grill-with-docs/SKILL.md), the agent extracts domain jargon and captures hard architectural trade-offs in ADRs (`templates/ADR.md`).
-
-### 3. Lack of Engineering Guardrails: "Vibe Coding without Verification"
-- **The Problem:** Agents delete files, skip tests, force-push branches, and declare features "done" without measuring quality.
-- **The Fix:** Hard safety rules ([`git-guardrails`](skills/security/git-guardrails/SKILL.md)), test-first discipline ([`tdd`](skills/testing/tdd/SKILL.md)), ticket slicing ([`task-decomposition`](skills/implementation/task-decomposition/SKILL.md)), and formal evaluation ([`rag-evaluation`](skills/ai/evaluation/rag-evaluation/SKILL.md)).
-
----
-
-## Canonical Skills Catalog (22 Skills)
-
-All skills follow the [canonical SKILL.md specification](docs/SKILL_SPEC.md) (YAML frontmatter + 13 mandatory sections).
-
-### Software Engineering Skills (15)
-
-| Skill | Category | Risk | Purpose | File Link |
-|---|---|---|---|---|
-| `repository-discovery` | `discovery` | Low | Ground agent context in existing codebase patterns before touching code | [`SKILL.md`](skills/discovery/repository-discovery/SKILL.md) |
-| `requirements-analysis` | `requirements` | Low | Transform ambiguous requests into structured, testable specifications | [`SKILL.md`](skills/requirements/requirements-analysis/SKILL.md) |
-| `requirement-clarification` | `requirements` | Low | Formulate targeted questions to resolve blocking ambiguities | [`SKILL.md`](skills/requirements/requirement-clarification/SKILL.md) |
-| `grill-me` | `requirements` | Low | Interactive requirements interview to uncover hidden edge cases | [`SKILL.md`](skills/requirements/grill-me/SKILL.md) |
-| `grill-with-docs` | `requirements` | Low | Build ubiquitous domain language, update `CONTEXT.md`, and draft ADRs | [`SKILL.md`](skills/requirements/grill-with-docs/SKILL.md) |
-| `triage` | `requirements` | Low | Systematically categorize, prioritize, and label issues and bug reports | [`SKILL.md`](skills/requirements/triage/SKILL.md) |
-| `architecture-design` | `architecture` | Medium | System design with explicit trade-offs and Architecture Decision Records (ADRs) | [`SKILL.md`](skills/architecture/architecture-design/SKILL.md) |
-| `rapid-prototyping` | `architecture` | Low | Time-boxed disposable spikes and exploratory feasibility prototypes | [`SKILL.md`](skills/architecture/rapid-prototyping/SKILL.md) |
-| `implementation-planning` | `implementation` | Medium | Ordered, step-by-step implementation plans with risk mitigation | [`SKILL.md`](skills/implementation/implementation-planning/SKILL.md) |
-| `task-decomposition` | `implementation` | Low | Slice features and PRDs into atomic, independently verifiable tickets | [`SKILL.md`](skills/implementation/task-decomposition/SKILL.md) |
-| `tdd` | `testing` | Low | Test-driven development workflow (write failing tests first) | [`SKILL.md`](skills/testing/tdd/SKILL.md) |
-| `bug-diagnosis` | `debugging` | Low | Systematic root-cause isolation before attempting code fixes | [`SKILL.md`](skills/debugging/bug-diagnosis/SKILL.md) |
-| `code-review` | `code-review` | Low | Multi-dimensional review (correctness, security, performance, maintainability) | [`SKILL.md`](skills/code-review/code-review/SKILL.md) |
-| `session-handoff` | `documentation` | Low | Compress session state into structured handoff notes for continuity | [`SKILL.md`](skills/documentation/session-handoff/SKILL.md) |
-| `git-guardrails` | `security` | High | Enforce safety boundaries on git commands and prevent secret leaks | [`SKILL.md`](skills/security/git-guardrails/SKILL.md) |
-
-### AI Engineering Skills (7)
-
-| Skill | Category | Risk | Purpose | File Link |
-|---|---|---|---|---|
-| `agent-design` | `ai/agent-design` | Medium | Design single/multi-agent boundaries, tool permissions, memory, and guardrails | [`SKILL.md`](skills/ai/agent-design/agent-design/SKILL.md) |
-| `rag-architecture` | `ai/rag` | Medium | End-to-end RAG architecture (chunking, embeddings, hybrid search, context assembly) | [`SKILL.md`](skills/ai/rag/rag-architecture/SKILL.md) |
-| `rag-evaluation` | `ai/evaluation` | Low | Measure faithfulness, relevancy, context precision/recall, and hallucination | [`SKILL.md`](skills/ai/evaluation/rag-evaluation/SKILL.md) |
-| `context-engineering` | `ai/context-engineering` | Low | Token budgeting, context compression, prioritization, and injection detection | [`SKILL.md`](skills/ai/context-engineering/context-engineering/SKILL.md) |
-| `concise-mode` | `ai/context-engineering` | Low | Zero-filler, high-density communication to conserve token budget | [`SKILL.md`](skills/ai/context-engineering/concise-mode/SKILL.md) |
-| `ai-security-review` | `ai/ai-security` | Low | Security audit grounded in **OWASP GenAI LLM Top 10 (2026)** | [`SKILL.md`](skills/ai/ai-security/ai-security-review/SKILL.md) |
-| `production-readiness` | `ai/production-ai` | High | Pre-deploy gating for model abstraction, cost SLOs, latency, and rollbacks | [`SKILL.md`](skills/ai/production-ai/production-readiness/SKILL.md) |
-
----
-
-## Engineering Document Templates
-
-Standardized markdown templates produced by skills during execution:
-
-- [`templates/SPEC.md`](templates/SPEC.md) - Feature specification and acceptance criteria.
-- [`templates/ADR.md`](templates/ADR.md) - Architecture Decision Records with alternatives and trade-offs.
-- [`templates/DESIGN.md`](templates/DESIGN.md) - System design with dedicated AI/LLM architecture section.
-- [`templates/EVALUATION.md`](templates/EVALUATION.md) - AI evaluation report with RAG, agent, and operational metrics.
-- [`templates/SECURITY.md`](templates/SECURITY.md) - Security review report mapping OWASP LLM01-LLM10.
-- [`templates/PRD.md`](templates/PRD.md) - Product requirements document.
-- [`templates/REVIEW.md`](templates/REVIEW.md) - Code review report with categorized findings.
-
----
-
-## Engineering Workflows
-
-Composed pipelines that coordinate multiple skills across project milestones:
-
-- [`workflows/feature-development`](workflows/feature-development/README.md) - Discovery through production release.
-- [`workflows/rag-development`](workflows/rag-development/README.md) - Use case analysis through production monitoring.
-- [`workflows/agent-development`](workflows/agent-development/README.md) - Agent boundaries, tools, and guardrails.
-- [`workflows/bug-fixing`](workflows/bug-fixing/README.md) - Reproduction, root cause analysis, regression test, and fix.
-- [`workflows/security-review`](workflows/security-review/README.md) - AI security audit pipeline.
-- [`workflows/production-readiness`](workflows/production-readiness/README.md) - Mandatory pre-deploy checklist.
-
----
-
-## Agent Platform Integration Guides
-
-AISkills is tool-agnostic and functions with any AI coding agent.
-
-### 1. Claude Code
-
-Claude Code auto-discovers skills placed in `.claude/skills/`.
+AISkills is installed from GitHub (it is not on PyPI yet, so do **not** run `pip install aiskills`).
 
 ```bash
-# Copy skills into your repository
-mkdir -p .claude/skills
-cp -r /path/to/aiskills/skills/* .claude/skills/
+# Recommended: an isolated command-line tool
+pipx install "git+https://github.com/karthikrshet/aiskills"
+
+# or with uv
+uv tool install "git+https://github.com/karthikrshet/aiskills"
+
+# or with pip (inside a virtual environment)
+pip install "git+https://github.com/karthikrshet/aiskills"
+
+# with the MCP server
+pipx install "aiskills[mcp] @ git+https://github.com/karthikrshet/aiskills"
 ```
 
-Claude Code will automatically select and activate skills based on user prompt context. See [adapters/claude-code/README.md](adapters/claude-code/README.md).
-
-### 2. Gemini CLI / Antigravity
-
-Gemini CLI auto-discovers skills from `.agents/skills/` in the workspace root.
+Check it works:
 
 ```bash
-mkdir -p .agents/skills
-cp -r /path/to/aiskills/skills/* .agents/skills/
+aiskills --version      # aiskills, version 0.2.0
+aiskills list           # 22 skills
 ```
 
-Initialize your workspace with `aiskills init` to produce `AGENTS.md` and `CONTEXT.md`. See [adapters/gemini/README.md](adapters/gemini/README.md).
+### 2. Set up your project
 
-### 3. Cursor
+```bash
+cd your-project
+aiskills init --agent claude-code     # or codex, cursor, gemini, copilot, agents, all
+```
 
-Add skill instructions to `.cursorrules`:
+This creates:
+
+| File | Purpose |
+|---|---|
+| `AGENTS.md` | Rules every agent reads first: approval gates, workflow order, which skill for which task |
+| `CONTEXT.md` | Your project's purpose, architecture and constraints. Fill in the `[bracketed]` lines |
+| `.claude/skills/<skill>/SKILL.md` | The 22 skills, where your agent looks for them |
+
+Existing files are never overwritten.
+
+### 3. Check and commit
+
+```bash
+aiskills doctor          # checks AGENTS.md, CONTEXT.md and installed skills
+git add AGENTS.md CONTEXT.md .claude/skills
+git commit -m "Add AISkills"
+```
+
+Commit the skill folders so everyone on your team (and CI agents) gets the same skills.
+
+### 4. Use it
+
+Just work as usual. Agents pick a skill when your request matches its description. You can also ask for one by name:
 
 ```text
-Before starting any task:
-1. Read AGENTS.md and CONTEXT.md.
-2. Inspect available skills in .aiskills/skills/.
-3. Follow the relevant SKILL.md workflow.
-4. Stop for human approval on all destructive actions.
+Use the grill-me skill before we start on the OAuth feature.
+Follow the bug-diagnosis skill for this failing test.
+Run the rag-evaluation skill on our search pipeline.
 ```
-
-See [adapters/cursor/README.md](adapters/cursor/README.md).
-
-### 4. OpenAI Codex
-
-Inject the skill specification directly into the system prompt:
-
-```python
-with open("skills/discovery/repository-discovery/SKILL.md") as f:
-    skill_content = f.read()
-
-system_prompt = f"Follow this engineering workflow:\n{skill_content}"
-```
-
-See [adapters/codex/README.md](adapters/codex/README.md).
-
-### 5. Generic / Any Coding Agent
-
-For any custom or LLM-based coding agent:
-1. Run `aiskills init` in the project root.
-2. Instruct the agent: *"Read AGENTS.md and CONTEXT.md before beginning work, and execute the relevant skill from skills/."*
-3. See [adapters/generic/README.md](adapters/generic/README.md).
-
-### 6. Model Context Protocol (MCP)
-
-Connect AISkills dynamically to Claude Desktop, Cursor, Zed, Windsurf, Claude Code, or Cline via native MCP:
-
-```bash
-# Run MCP server over stdio
-aiskills mcp
-
-# Or run over SSE
-aiskills mcp --transport sse --host 127.0.0.1 --port 8000
-```
-
-See [adapters/mcp/README.md](adapters/mcp/README.md).
 
 ---
 
-## CLI Installation and Usage
+## Supported agents
 
-### Installation
+Every agent below reads the same folder-per-skill layout. Only the location differs, and `aiskills install` handles it.
 
-```bash
-# Clone repository
-git clone https://github.com/karthikrshet/aiskills.git
-cd aiskills
+| Agent | Command | Project folder | Global folder (`--global`) |
+|---|---|---|---|
+| Claude Code | `aiskills install claude-code` | `.claude/skills/` | `~/.claude/skills/` |
+| OpenAI Codex | `aiskills install codex` | `.agents/skills/` | `~/.codex/skills/` |
+| Cursor | `aiskills install cursor` | `.cursor/skills/` | `~/.cursor/skills/` |
+| Gemini CLI | `aiskills install gemini` | `.gemini/skills/` | `~/.gemini/skills/` |
+| GitHub Copilot | `aiskills install copilot` | `.github/skills/` | `~/.copilot/skills/` |
+| Shared folder (Codex, Cursor, Gemini CLI, Amp, OpenCode …) | `aiskills install agents` | `.agents/skills/` | `~/.agents/skills/` |
+| Claude Code + shared folder + Gemini CLI | `aiskills install all` | all three | all three |
+| Any other agent or chat | `aiskills show <skill>` and paste | | |
+| MCP clients (Claude Desktop, Cursor, Zed, Cline …) | `aiskills mcp` | | |
 
-# Install package with development and MCP dependencies
-pip install -e ".[dev,mcp]"
-```
+Agent guides: [Claude Code](adapters/claude-code/README.md) · [Codex](adapters/codex/README.md) · [Cursor](adapters/cursor/README.md) · [Gemini CLI](adapters/gemini/README.md) · [Any agent](adapters/generic/README.md) · [MCP](adapters/mcp/README.md)
 
-Verify installation:
+**What install writes.** Each skill is converted to the portable Agent Skills format: `name` and a one-line `description` (what agents use to pick a skill), with AISkills fields such as risk, category and tags moved under `metadata`. Templates a skill links to are copied into `<skill>/templates/`, so the links work inside your project. Run `aiskills show <skill> --portable` to see exactly what gets written.
 
-```bash
-aiskills --version
-# aiskills 0.1.0
-```
+---
 
-### CLI Commands Reference
+## What's inside
 
-| Command | Description | Example |
+### 22 skills
+
+**Software engineering (15)**
+
+| Skill | What it makes the agent do | Risk |
 |---|---|---|
-| `aiskills init` | Initialize `AGENTS.md` and `CONTEXT.md` in current project | `aiskills init` |
-| `aiskills list` | List all 22 canonical skills with categories and risk levels | `aiskills list` |
-| `aiskills search <query>` | Deterministic ranked search across names, tags, categories, descriptions | `aiskills search "RAG evaluation"` |
-| `aiskills info <skill>` | Display detailed skill metadata, description, tags, and related skills | `aiskills info rag-evaluation` |
-| `aiskills validate` | Validate all skills against schema, section, and placeholder rules | `aiskills validate --skills-dir skills/` |
-| `aiskills doctor` | Verify repository health, grounding context, and scan for suspicious patterns | `aiskills doctor --project-dir .` |
-| `aiskills mcp` | Run Model Context Protocol server over stdio or SSE | `aiskills mcp --transport stdio` |
+| [`repository-discovery`](skills/discovery/repository-discovery/SKILL.md) | Ground agent context in existing codebase patterns before touching code | Low |
+| [`requirements-analysis`](skills/requirements/requirements-analysis/SKILL.md) | Transform ambiguous requests into structured, testable specifications | Low |
+| [`requirement-clarification`](skills/requirements/requirement-clarification/SKILL.md) | Formulate targeted questions to resolve blocking ambiguities | Low |
+| [`grill-me`](skills/requirements/grill-me/SKILL.md) | Interactive requirements interview to uncover hidden edge cases | Low |
+| [`grill-with-docs`](skills/requirements/grill-with-docs/SKILL.md) | Build ubiquitous domain language, update `CONTEXT.md`, and draft ADRs | Low |
+| [`triage`](skills/requirements/triage/SKILL.md) | Systematically categorize, prioritize, and label issues and bug reports | Low |
+| [`architecture-design`](skills/architecture/architecture-design/SKILL.md) | System design with explicit trade-offs and Architecture Decision Records (ADRs) | Medium |
+| [`rapid-prototyping`](skills/architecture/rapid-prototyping/SKILL.md) | Time-boxed disposable spikes and exploratory feasibility prototypes | Low |
+| [`implementation-planning`](skills/implementation/implementation-planning/SKILL.md) | Ordered, step-by-step implementation plans with risk mitigation | Medium |
+| [`task-decomposition`](skills/implementation/task-decomposition/SKILL.md) | Slice features and PRDs into atomic, independently verifiable tickets | Low |
+| [`tdd`](skills/testing/tdd/SKILL.md) | Test-driven development workflow (write failing tests first) | Low |
+| [`bug-diagnosis`](skills/debugging/bug-diagnosis/SKILL.md) | Systematic root-cause isolation before attempting code fixes | Low |
+| [`code-review`](skills/code-review/code-review/SKILL.md) | Multi-dimensional review (correctness, security, performance, maintainability) | Low |
+| [`session-handoff`](skills/documentation/session-handoff/SKILL.md) | Compress session state into structured handoff notes for continuity | Low |
+| [`git-guardrails`](skills/security/git-guardrails/SKILL.md) | Enforce safety boundaries on git commands and prevent secret leaks | High |
 
----
+**AI engineering (7)**
 
-## Human-in-the-Loop Approval Model
-
-AISkills enforces a strict three-tier human interaction model across all workflows:
-
-| Tier | When Used | Required Agent Action |
+| Skill | What it makes the agent do | Risk |
 |---|---|---|
-| **Inform** | Low-risk findings, non-blocking observations | Report findings to human; continue workflow |
-| **Consult** | Ambiguous requirements, architectural alternatives | Formulate targeted questions; pause for response |
-| **Approve** | Destructive actions, production deployments, secrets | **Full stop**. Explicit written human approval required |
+| [`agent-design`](skills/ai/agent-design/agent-design/SKILL.md) | Design single/multi-agent boundaries, tool permissions, memory, and guardrails | Medium |
+| [`rag-architecture`](skills/ai/rag/rag-architecture/SKILL.md) | End-to-end RAG architecture (chunking, embeddings, hybrid search, context assembly) | Medium |
+| [`rag-evaluation`](skills/ai/evaluation/rag-evaluation/SKILL.md) | Measure faithfulness, relevancy, context precision/recall, and hallucination | Low |
+| [`context-engineering`](skills/ai/context-engineering/context-engineering/SKILL.md) | Token budgeting, context compression, prioritization, and injection detection | Low |
+| [`concise-mode`](skills/ai/context-engineering/concise-mode/SKILL.md) | Zero-filler, high-density communication to conserve token budget | Low |
+| [`ai-security-review`](skills/ai/ai-security/ai-security-review/SKILL.md) | Security audit grounded in OWASP GenAI LLM Top 10 (2026) | Low |
+| [`production-readiness`](skills/ai/production-ai/production-readiness/SKILL.md) | Pre-deploy gating for model abstraction, cost SLOs, latency, and rollbacks | High |
 
-### Mandatory Approval Actions
-An AI coding agent must **never** execute the following without explicit human consent:
-- Deleting files or directories
-- Modifying production configuration files
-- Changing credentials, API keys, or environment secrets
-- Pushing commits or publishing releases
-- Executing destructive database migrations or schema alterations
+Browse them from the terminal:
 
----
-
-## AI Security by Design
-
-The `ai-security-review` skill provides a defensive audit grounded in the **OWASP GenAI LLM Top 10 (2026)**:
-
-1. **LLM01 - Prompt Injection**: Direct prompt hijacking and indirect injection via retrieved documents.
-2. **LLM02 - Sensitive Information Disclosure**: System prompt leakage, training data extraction, PII exposure.
-3. **LLM03 - Supply Chain Vulnerabilities**: Unverified third-party models, plugins, and fine-tuning datasets.
-4. **LLM04 - Data and Model Poisoning**: Manipulation of knowledge base content and embeddings.
-5. **LLM05 - Improper Output Handling**: Passing unsanitized LLM output to SQL engines, shell interpreters, or HTML DOM.
-6. **LLM06 - Excessive Agency**: Over-permissioned agents taking autonomous high-impact actions.
-7. **LLM07 - System Prompt Leakage**: Adversarial extraction of confidential business logic.
-8. **LLM08 - Vector and Embedding Weaknesses**: Semantic poisoning and adversarial query crafting.
-9. **LLM09 - Misinformation & Hallucination**: Fabricated outputs presented without source grounding.
-10. **LLM10 - Unbounded Consumption**: Resource exhaustion and unmonitored API billing spikes.
-
----
-
-## Evaluation Honesty Standard
-
-AISkills strictly forbids fabricated benchmarks or assumed quality:
-
-```text
-Evaluation Honesty Rule:
-If a metric has not been measured on an actual evaluation dataset:
--> Report: NOT MEASURED
--> Do NOT estimate or invent scores.
--> Quality must be verified before declaring production readiness.
+```bash
+aiskills list                       # all skills
+aiskills list --risk high           # filter by risk or --category ai/rag
+aiskills search "prompt injection"  # ranked search over names, tags and descriptions
+aiskills info rag-evaluation        # metadata and related skills
+aiskills show rag-evaluation        # the full skill
 ```
 
-When evaluating RAG systems or Agents using [`templates/EVALUATION.md`](templates/EVALUATION.md):
-- **Faithfulness**: Does the answer contain only information from retrieved context?
-- **Answer Relevancy**: Does the answer address the question?
-- **Context Precision**: What fraction of retrieved chunks are relevant?
-- **Context Recall**: Was all necessary context retrieved?
-- **Hallucination Rate**: Fraction of answers containing ungrounded claims.
+The favourite: **`grill-me`**. Before building anything, the agent interviews you about edge cases, permissions and failure modes until it understands what you actually want. The most expensive bug is building the wrong thing.
+
+### 6 workflows
+
+Pipelines that chain several skills for a whole job:
+
+| Workflow | Use it for |
+|---|---|
+| [`feature-development`](workflows/feature-development/README.md) | A new feature, from discovery to release |
+| [`bug-fixing`](workflows/bug-fixing/README.md) | Reproduce, find the root cause, write a regression test, fix |
+| [`rag-development`](workflows/rag-development/README.md) | A RAG system, from use case to production monitoring |
+| [`agent-development`](workflows/agent-development/README.md) | An AI agent: boundaries, tools, guardrails, evaluation |
+| [`security-review`](workflows/security-review/README.md) | An AI security audit |
+| [`production-readiness`](workflows/production-readiness/README.md) | The mandatory pre-deploy checklist |
+
+```bash
+aiskills workflow                 # list them
+aiskills workflow bug-fixing      # print one (paste it to your agent)
+```
+
+### 7 document templates
+
+The documents skills produce: [`SPEC`](templates/SPEC.md) · [`PRD`](templates/PRD.md) · [`DESIGN`](templates/DESIGN.md) · [`ADR`](templates/ADR.md) · [`EVALUATION`](templates/EVALUATION.md) · [`SECURITY`](templates/SECURITY.md) · [`REVIEW`](templates/REVIEW.md)
+
+```bash
+aiskills templates                # list them
+aiskills new SPEC                 # writes ./SPEC.md
+aiskills new ADR --out docs/adr   # writes docs/adr/ADR.md
+```
 
 ---
 
-## Skill Authoring Guide
+## Commands
 
-To add a new skill to AISkills:
+| Command | What it does |
+|---|---|
+| `aiskills init [--agent AGENT]` | Create `AGENTS.md` and `CONTEXT.md`; with `--agent`, also install skills |
+| `aiskills install AGENT` | Install or update skills for an agent. Options: `--skill NAME` (repeatable), `--global`, `--dry-run`, `--force` |
+| `aiskills uninstall AGENT` | Remove the skills AISkills installed (asks first; `-y` to skip). Never touches other files |
+| `aiskills status [--global]` | Show installed skills per agent and whether updates are available |
+| `aiskills list` | List skills. Options: `--category`, `--risk`, `--json` |
+| `aiskills search QUERY` | Ranked search. `--json` for scripts |
+| `aiskills info SKILL` | Skill metadata and related skills. `--json` for scripts |
+| `aiskills show SKILL` | Print the full `SKILL.md`. `--portable` prints the installed format |
+| `aiskills workflow [NAME]` | List workflows or print one |
+| `aiskills templates` | List document templates |
+| `aiskills new TEMPLATE` | Create a document from a template. `--out PATH`, `--force` |
+| `aiskills validate` | Check every skill against the spec (frontmatter, 13 sections, no placeholders) |
+| `aiskills doctor` | Check the project: `AGENTS.md`, `CONTEXT.md`, installed skills, suspicious content |
+| `aiskills mcp` | Run the MCP server (`--transport stdio`, `sse` or `streamable-http`) |
 
-1. Create a directory: `skills/<category>/<skill-name>/`
-2. Create `SKILL.md` with YAML frontmatter:
+Every command has `--help`. Commands that fail exit with a non-zero code, so they are safe to use in CI.
+
+---
+
+## MCP server
+
+The MCP server gives any MCP client live access to the whole library, without copying files.
+
+```bash
+pipx install "aiskills[mcp] @ git+https://github.com/karthikrshet/aiskills"
+```
+
+**Claude Code**
+
+```bash
+claude mcp add aiskills -- aiskills mcp
+```
+
+**Claude Desktop, Cursor, Windsurf, Zed, Cline** (`mcpServers` in the client's config file)
+
+```json
+{
+  "mcpServers": {
+    "aiskills": { "command": "aiskills", "args": ["mcp"] }
+  }
+}
+```
+
+| Type | Available |
+|---|---|
+| Tools | `list_skills`, `get_skill`, `search_skills`, `list_workflows`, `get_workflow`, `get_template`, `validate_skills`, `check_doctor` |
+| Resources | `skills://list`, `skill://{name}`, `context://current` (your `CONTEXT.md`) |
+| Prompts | `activate(skill_name, task_description)`, `run_workflow(workflow_name)` |
+
+The server only reads files. `validate_skills` and `check_doctor` refuse paths outside your project or the library, even if a model asks for them. Full guide: [adapters/mcp/README.md](adapters/mcp/README.md).
+
+---
+
+## Safety rules
+
+### What the CLI guarantees
+
+AISkills writes files into your repository, so it is built not to surprise you:
+
+| Rule | How it is enforced |
+|---|---|
+| Never overwrite your work | `init` skips existing files. `new` refuses to overwrite without `--force`. `install` keeps any skill you edited unless you pass `--force` |
+| Only remove what it added | A manifest (`.aiskills-manifest.json`) records every file `install` wrote; `uninstall` deletes only those, and asks first |
+| Stay inside your project | Project installs and `new --out` refuse paths outside the current project (`../` and absolute paths are rejected) |
+| Never follow symlinks out | Writes through a symlink are refused; skill files that are symlinks pointing outside the library are ignored |
+| Never leave half-written files | Every write goes to a temp file and is atomically renamed into place |
+| Treat input as untrusted | Skill names must be plain slugs (`a-z`, `0-9`, `-`); oversized or malformed skill files are skipped; a tampered manifest cannot point outside its folder |
+| Preview first | `install` and `uninstall` support `--dry-run` |
+| No network, no telemetry | The CLI and MCP server only read and write local files |
+
+### What the skills make agents do
+
+Every skill follows a three-tier approval model:
+
+| Tier | When | The agent must |
+|---|---|---|
+| Inform | Low-risk findings | Report and continue |
+| Consult | Ambiguous requirements, design alternatives | Ask targeted questions and wait |
+| Approve | Destructive or irreversible actions | Stop. Get explicit approval |
+
+An agent following AISkills never does these without your explicit approval: deleting files, changing production configuration, touching credentials or secrets, pushing commits or publishing releases, or running destructive database migrations. The `git-guardrails` skill blocks force-pushes and secret leaks.
+
+**Evaluation honesty.** If a metric was not measured on real data, the agent reports `NOT MEASURED`. It never estimates or invents scores.
+
+**AI security.** `ai-security-review` audits against the OWASP GenAI Top 10: prompt injection, sensitive data disclosure, supply chain, data poisoning, improper output handling, excessive agency, system prompt leakage, vector weaknesses, misinformation and unbounded consumption.
+
+`aiskills doctor` also scans skill files for prompt-injection patterns ("ignore previous instructions", "disable guardrails" …) before you trust a third-party skill.
+
+---
+
+## Writing a skill
+
+1. Create `skills/<category>/<skill-name>/SKILL.md`.
+2. Add frontmatter:
+
    ```yaml
    ---
-   name: your-skill-name
+   name: api-contract-review
    description: |
-     Clear description of when and why an agent should activate this skill.
+     Use this skill to … Activates when …
    version: "0.1.0"
-   category: discovery
-   tags: [tag1, tag2]
-   risk: low
-   status: alpha
-   related-skills: [repository-discovery]
+   category: code-review
+   tags: [api, contracts]
+   risk: low            # low | medium | high
+   status: alpha        # experimental | alpha | beta | stable
+   related-skills: [code-review]
    ---
    ```
-3. Include all 13 required Markdown sections:
-   - `## Purpose`
-   - `## When to Use`
-   - `## When Not to Use`
-   - `## Inputs`
-   - `## Preconditions`
-   - `## Workflow`
-   - `## Decision Points`
-   - `## Safety Constraints`
-   - `## Expected Output`
-   - `## Validation`
-   - `## Failure Handling`
-   - `## Examples`
-   - `## Related Skills`
-4. Run validation:
-   ```bash
-   aiskills validate
-   ```
 
-See [`docs/skill-authoring.md`](docs/skill-authoring.md) for the complete authoring specification.
+3. Write the 13 required sections: Purpose, When to Use, When Not to Use, Inputs, Preconditions, Workflow, Decision Points, Safety Constraints, Expected Output, Validation, Failure Handling, Examples, Related Skills.
+4. Run `aiskills validate` and `pytest`.
+
+The `description` matters most: agents read only the name and description to decide when to load a skill. Say what it does **and** when to use it. Full spec: [docs/SKILL_SPEC.md](docs/SKILL_SPEC.md) · guide: [docs/skill-authoring.md](docs/skill-authoring.md).
 
 ---
 
-## Testing and CI/CD
+## Development
 
 ```bash
-# Run the test suite (68 automated tests)
-pytest tests/ -v
+git clone https://github.com/karthikrshet/aiskills.git
+cd aiskills
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev,mcp]"
+pre-commit install            # optional: run the checks before every commit
 
-# Run linting and code formatting checks
-ruff check cli/ tests/
-ruff format --check cli/ tests/
+pytest                        # 132 tests
+ruff check cli tests
+ruff format --check cli tests
+aiskills validate
 ```
 
-GitHub Actions automatically executes:
-- Multi-version matrix test across **Python 3.10, 3.11, and 3.12**
-- Ruff linting and formatting compliance
-- Automatic skill schema validation on pull requests
+**Every pull request must pass** (enforced by CI):
+
+| Check | Rule |
+|---|---|
+| Tests | Python 3.10, 3.11, 3.12 and 3.13 on Linux, plus Windows and macOS |
+| Coverage | At or above 85% (`--cov-fail-under=85`) |
+| Lint and format | `ruff check` and `ruff format --check` |
+| Skills | `aiskills validate` and `aiskills doctor` pass |
+| Package | The built wheel is installed in a clean environment and smoke-tested from an empty project |
+| Dependencies | `pip-audit` finds no known vulnerabilities |
+
+Pull requests use the [PR checklist](.github/pull_request_template.md) and need review from [CODEOWNERS](.github/CODEOWNERS). See [CONTRIBUTING.md](CONTRIBUTING.md) for the full rules and [SECURITY.md](SECURITY.md) to report a vulnerability privately.
+
+**How the package finds the library.** `skills/`, `templates/`, `workflows/` and `adapters/` live at the repository root so they are easy to read and edit. When the package is built, `setup.py` copies them into the wheel. The CLI looks for them in this order: `AISKILLS_DIR`, a source checkout, then the copy inside the installed package.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `pip install aiskills` installs nothing or the wrong package | AISkills is not on PyPI. Use `pipx install "git+https://github.com/karthikrshet/aiskills"` |
+| `No skills found` | Reinstall: `pipx reinstall aiskills`, or `pip install --force-reinstall "git+https://github.com/karthikrshet/aiskills"` |
+| My agent doesn't use the skills | Run `aiskills status` to check they are installed for the right agent, then restart the agent. Ask for a skill by name to test |
+| `Kept N skill(s) you edited` | You changed those files. Keep your edits, or run `aiskills install <agent> --force` to replace them |
+| `aiskills doctor` warns about `CONTEXT.md` | Replace the `[bracketed]` placeholder lines with your project's details |
+| `MCP support is not installed` | `pipx install --force "aiskills[mcp] @ git+https://github.com/karthikrshet/aiskills"` |
+| Use your own skill library | Point `AISKILLS_DIR` at a folder that contains `skills/` (and optionally `templates/` and `workflows/`) |
 
 ---
 
 ## Roadmap
 
-- **v0.1.0-alpha (Current)**: 22 canonical skills, 7 templates, 6 workflows, 5 adapters, Python CLI with ranked search and validation, 68 automated tests.
-- **v0.2**: Memory design skills, tool-use evaluation benchmarks, automated skill chaining engine.
-- **v0.3**: Native RAGAS / DeepEval evaluation runners, expanded IDE sidecar plugins.
-- **v1.0**: Stable release following community feedback and production validation.
+- **0.2.0 (now):** `install`, `uninstall` and `status` for 6 agents, packaged library, workflows and templates from the CLI, JSON output, hardened file handling, 132 tests.
+- **0.3:** publish to PyPI, memory-design and tool-use evaluation skills, skill chaining.
+- **0.4:** built-in RAGAS / DeepEval evaluation runners.
+- **1.0:** stable release after community feedback.
+
+See [CHANGELOG.md](CHANGELOG.md) for details.
 
 ---
 
-## Contributing and License
+## License
 
-Contributions are welcome! Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`SECURITY.md`](SECURITY.md) before submitting pull requests.
-
-### License
-Distributed under the **Apache License 2.0**. See [`LICENSE`](LICENSE) for terms.  
-Copyright (c) 2026 Karthik Rajesh Shet.
+Apache License 2.0. See [LICENSE](LICENSE). Copyright (c) 2026 Karthik Rajesh Shet.

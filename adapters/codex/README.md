@@ -1,92 +1,49 @@
 # OpenAI Codex Adapter
 
-This guide explains how to use AISkills with OpenAI Codex and Codex-based tools.
+OpenAI Codex loads skills in the open Agent Skills format: one folder per skill with a `SKILL.md` inside.
+AISkills installs its 22 skills there in that format.
 
----
-
-## Setup
-
-Codex does not have a built-in skill discovery mechanism. Use one of these approaches:
-
-### Option 1: System prompt integration
-
-Include skill content in the system prompt or initial context:
-
-```python
-import openai
-
-with open("skills/discovery/repository-discovery/SKILL.md") as f:
-    skill_content = f.read()
-
-response = openai.responses.create(
-    model="codex-mini-latest",
-    instructions=f"""
-You are an AI coding agent. Follow this skill for the current task:
-
-{skill_content}
-
-Always respect human approval gates marked with ⚠️ REQUIRES APPROVAL.
-""",
-    input=user_task
-)
-```
-
-### Option 2: Reference skills explicitly in the prompt
-
-```
-Before starting, read and follow the methodology in:
-skills/implementation/implementation-planning/SKILL.md
-
-Then plan the implementation for: [task description]
-```
-
-### Option 3: AISkills CLI pre-processing
-
-Use `aiskills search` to find the relevant skill, then include it:
+## Install
 
 ```bash
-# Find relevant skill
-aiskills search "RAG design"
-# → rag-architecture
+pipx install "git+https://github.com/karthikrshet/aiskills"      # or: pip install "git+https://github.com/karthikrshet/aiskills"
 
-# Get skill content for injection
-cat skills/ai/rag/rag-architecture/SKILL.md
+cd your-project
+aiskills init --agent codex     # AGENTS.md + CONTEXT.md + skills in .agents/skills/
 ```
 
----
+| Scope | Command | Folder |
+|---|---|---|
+| This project (commit it so your team gets it) | `aiskills install codex` | `.agents/skills/` |
+| Every project on your machine | `aiskills install codex --global` | `~/.codex/skills/` |
+| Only some skills | `aiskills install codex --skill tdd --skill grill-me` | |
 
-## Recommended Workflow
+Each skill lands as `.agents/skills/<skill-name>/SKILL.md`. Skills that link to a template
+(ADR, SPEC, EVALUATION …) get a copy in `<skill-name>/templates/`, so the links keep working.
 
-```python
-# 1. Initialize project
-# aiskills init → creates AGENTS.md and CONTEXT.md
+## Update and remove
 
-# 2. Read CONTEXT.md
-with open("CONTEXT.md") as f:
-    context = f.read()
-
-# 3. Select and load relevant skill
-with open("skills/discovery/repository-discovery/SKILL.md") as f:
-    skill = f.read()
-
-# 4. Construct system prompt
-system_prompt = f"""
-Project context:
-{context}
-
-Engineering skill to follow:
-{skill}
-"""
+```bash
+aiskills status                 # what is installed, and whether updates are available
+aiskills install codex        # update; skills you edited are kept (add --force to replace them)
+aiskills uninstall codex      # removes only what AISkills installed
 ```
 
----
+## Using the skills
 
-## Notes
+Codex reads `AGENTS.md` at the start of every task and discovers skills in `.agents/skills/`.
+Mention a skill by name to make sure it is used:
 
-- Codex works best with explicit skill inclusion in the prompt
-- Keep skill content focused — use single skills, not entire directories
-- For multi-step workflows, chain skills one at a time
+```text
+Use the implementation-planning skill, then the tdd skill, to add rate limiting.
+```
 
----
+`aiskills install agents` writes to the same `.agents/skills/` folder, which Cursor, Gemini CLI,
+Amp and OpenCode also read.
 
-*AISkills v0.1.0 — OpenAI Codex adapter guide*
+
+## Check the setup
+
+```bash
+aiskills doctor
+```

@@ -329,6 +329,23 @@ For CLI changes or new validator logic:
 
 ---
 
+## Repository Rules
+
+These rules keep `main` releasable. CI enforces every one of them.
+
+1. **No direct pushes to `main`.** Every change goes through a pull request that passes CI and is approved by a code owner (see `.github/CODEOWNERS`).
+2. **Tests stay green and coverage stays at or above 85%.** New CLI behaviour, especially anything that writes or deletes files, needs tests.
+3. **Skills must validate.** `aiskills validate` must pass. Every skill has the 13 required sections and a description that says when to use it.
+4. **File-writing code follows the safety helpers.** Use `aiskills.safety` (`atomic_write`, `ensure_within`, `reject_symlink`, `check_skill_name`). Never overwrite user files without an explicit `--force`, and never delete anything that is not in the install manifest.
+5. **No new runtime dependencies** without discussion in an issue first.
+6. **No secrets** in code, tests, fixtures or examples.
+7. **Skills must not contain prompt-injection patterns.** `aiskills doctor` scans for them; reviewers check third-party skills by hand.
+8. **User-visible changes update `README.md` and `CHANGELOG.md`.**
+
+Recommended GitHub settings for maintainers (Settings → Rules → Rulesets → New branch ruleset, target `main`): require a pull request with 1 approval and code-owner review, require these status checks to pass (`Test (Python 3.10/3.11/3.12/3.13)`, `Tests on windows-latest`, `Tests on macos-latest`, `Lint`, `Built package works outside the repo`, `Validate AISkills library`, `Dependency audit`), block force pushes and block deletions.
+
+---
+
 ## Pull Request Process
 
 1. Fork the repository

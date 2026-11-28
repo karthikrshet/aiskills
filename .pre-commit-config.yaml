@@ -1,0 +1,18 @@
+# Run the same checks as CI before every commit:  pip install pre-commit && pre-commit install
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.6
+    hooks:
+      - id: ruff
+        args: [--fix]
+        files: ^(cli|tests)/
+      - id: ruff-format
+        files: ^(cli|tests)/
+  - repo: local
+    hooks:
+      - id: aiskills-validate
+        name: aiskills validate
+        entry: python -m aiskills validate --skills-dir skills/
+        language: system
+        pass_filenames: false
+        files: ^skills/

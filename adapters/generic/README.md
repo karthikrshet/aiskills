@@ -4,6 +4,25 @@ This guide explains how to use AISkills with any AI coding agent that supports M
 
 ---
 
+## Fastest way: print a skill and paste it
+
+```bash
+aiskills search "bug"            # find the right skill
+aiskills show bug-diagnosis      # print the full SKILL.md
+aiskills show bug-diagnosis | pbcopy     # macOS: copy to clipboard
+aiskills workflow bug-fixing     # a complete multi-skill pipeline
+aiskills list --json             # machine-readable catalog for your own tooling
+```
+
+If your agent supports the open Agent Skills layout (a folder per skill with a `SKILL.md`),
+install the skills where it looks for them instead:
+
+```bash
+aiskills install agents          # writes .agents/skills/<skill>/SKILL.md
+```
+
+---
+
 ## The Universal Pattern
 
 Any agent that accepts text instructions can use AISkills. The pattern is:
@@ -80,7 +99,7 @@ User: Read the skill at skills/ai/evaluation/rag-evaluation/SKILL.md and
 
 ```bash
 # Install CLI
-pip install aiskills
+pip install "git+https://github.com/karthikrshet/aiskills"
 
 # Generate AGENTS.md and CONTEXT.md
 cd your-project

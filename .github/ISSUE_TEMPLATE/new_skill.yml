@@ -1,0 +1,23 @@
+name: Propose a skill
+description: Suggest a new engineering skill or a change to an existing one.
+labels: [skill]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Skill name
+      description: Lowercase with hyphens, e.g. api-contract-review
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Which agent failure does it fix?
+      description: What do coding agents get wrong today without this skill?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: The workflow
+      description: The steps an agent should follow, and where it must stop for human approval.
