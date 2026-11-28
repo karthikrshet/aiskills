@@ -12,7 +12,7 @@ repos:
     hooks:
       - id: aiskills-validate
         name: aiskills validate
-        entry: python -m aiskills validate --skills-dir skills/
+        entry: python -m aiskills validate --skills-dir skills/ --strict
         language: system
         pass_filenames: false
         files: ^skills/

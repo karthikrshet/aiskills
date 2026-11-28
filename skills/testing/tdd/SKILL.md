@@ -150,6 +150,7 @@ Use realistic (but not production) test data.
   - Error cases
 - Implementation code that passes all tests
 - Green test suite
+- For non-trivial changes, a test plan written first using `templates/TEST_PLAN.md`
 
 ## Validation
 

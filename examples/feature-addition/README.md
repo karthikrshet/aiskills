@@ -1,21 +1,39 @@
-# Example: Feature Addition Workflow
+# Example: Adding a Feature
 
-This example demonstrates how an AI coding agent adds a new feature following AISkills engineering discipline.
+A walk through the `feature-development` workflow.
 
----
+**User request:**
 
-## Scenario
-
-**User Request:**  
-> "Add rate limiting to our public REST API endpoints."
+> "Add rate limiting to our public REST API."
 
 ---
 
-## Process Flow
+## 1. Discovery (`repository-discovery`)
 
-1. **Discovery**: Agent runs `repository-discovery` to inspect existing middleware in `src/middleware/`.
-2. **Requirements**: Agent runs `requirements-analysis` and notes that rate limits (e.g. 100 req/min per IP) need to be configurable.
-3. **Architecture**: Agent runs `architecture-design` and creates an ADR recommending Redis token bucket algorithm.
-4. **Planning**: Agent runs `implementation-planning` and presents the step-by-step plan for human review.
-5. **Implementation & Tests**: Following `tdd`, tests are written for token bucket calculations and header assertions (`X-RateLimit-Remaining`).
-6. **Code Review**: Agent runs `code-review` and ensures no blocking performance or security findings.
+- Express API in `src/`, middleware in `src/middleware/`
+- Redis already used for sessions
+- Three API replicas behind a load balancer, so in-memory counters would not work
+
+## 2. Requirements (`requirements-analysis` + `requirement-clarification`)
+
+The request leaves the important questions open. The agent asks:
+
+- Limit per IP or per API key? → *Per API key; per IP for unauthenticated routes.*
+- What limit? → *Configurable; default 100 requests per minute.*
+- What happens at the limit? → *HTTP 429 with a `Retry-After` header.*
+
+## 3. Architecture (`architecture-design`)
+
+Sliding-window counters in Redis (shared across replicas), recorded in an ADR.
+
+## 4. Plan (`implementation-planning`)
+
+**[PLAN.md](PLAN.md)** is presented for approval before any code changes.
+
+## 5. Build (`tdd`)
+
+Tests first: limits per key, 429 with headers, Redis outage behaviour (fail open, logged).
+
+## 6. Review (`code-review`)
+
+**[REVIEW.md](REVIEW.md)** finds one blocking issue (unauthenticated routes were not limited) and it is fixed before merge.

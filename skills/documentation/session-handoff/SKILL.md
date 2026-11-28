@@ -122,7 +122,7 @@ Output the handoff document formatted in markdown:
 
 ## Expected Output
 
-- A clean markdown handoff document (printed in chat or saved to `.aiskills/HANDOFF.md` if requested)
+- A clean markdown handoff document following `templates/HANDOFF.md` (printed in chat or saved to `HANDOFF.md` if requested)
 - An actionable resumption prompt
 
 ## Validation

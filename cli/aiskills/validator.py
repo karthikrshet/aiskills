@@ -237,3 +237,71 @@ def _validate_skill_file(
         )
 
     return errors, warnings
+
+
+# --- Library-wide consistency checks ------------------------------------------------
+
+_TEMPLATE_REF = re.compile(r"(?<![\w/.-])templates/([A-Z][A-Z_]*\.md)")
+_STAGE_SKILL = re.compile(r"^#{2,4} .*?\(`([a-z][a-z0-9-]+)`", re.M)
+
+
+def validate_library(
+    library_root: Path, result: ValidationResult | None = None
+) -> ValidationResult:
+    """Check that skills, templates and workflows reference each other correctly.
+
+    * every ``related-skills`` entry names a real skill (error)
+    * every ``templates/X.md`` link in a skill points at a real template (error)
+    * every skill named in a workflow exists (error)
+    * every template is used by at least one skill or workflow (warning)
+    """
+    from aiskills.registry import SkillRegistry
+
+    result = result or ValidationResult()
+    skills_root = library_root / "skills"
+    templates_root = library_root / "templates"
+    workflows_root = library_root / "workflows"
+    registry = SkillRegistry(skills_root)
+    names = registry.names()
+    used_templates: set[str] = set()
+
+    for skill in registry.all():
+        for rel in skill.related_skills:
+            if rel not in names:
+                result.errors.append(
+                    ValidationError(
+                        "ERROR", skill.path, f"related-skills: '{rel}' is not a known skill"
+                    )
+                )
+        body = skill.path.read_text(encoding="utf-8")
+        for tpl in set(_TEMPLATE_REF.findall(body)):
+            used_templates.add(tpl)
+            if templates_root.is_dir() and not (templates_root / tpl).is_file():
+                result.errors.append(
+                    ValidationError(
+                        "ERROR", skill.path, f"links to templates/{tpl}, which does not exist"
+                    )
+                )
+
+    if workflows_root.is_dir():
+        for readme in sorted(workflows_root.glob("*/README.md")):
+            text = readme.read_text(encoding="utf-8")
+            used_templates.update(_TEMPLATE_REF.findall(text))
+            # Stage headings name the skill they run: "### Stage 2: Root Cause (`bug-diagnosis`)".
+            for ref in sorted(set(_STAGE_SKILL.findall(text))):
+                if ref not in names:
+                    result.errors.append(
+                        ValidationError(
+                            "ERROR", readme, f"stage uses `{ref}`, which is not a known skill"
+                        )
+                    )
+
+    if templates_root.is_dir():
+        for tpl in sorted(templates_root.glob("*.md")):
+            if tpl.name not in used_templates and tpl.name != "CONTEXT.md":
+                result.warnings.append(
+                    ValidationError(
+                        "WARNING", tpl, "template is not linked from any skill or workflow"
+                    )
+                )
+    return result

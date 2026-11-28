@@ -95,8 +95,8 @@ class TestCommands:
         assert runner.invoke(cli, ["new", "spec", "--force"]).exit_code == 0
         # into a folder
         (tmp_path / "docs").mkdir()
-        assert runner.invoke(cli, ["new", "adr", "--out", "docs"]).exit_code == 0
-        assert (tmp_path / "docs" / "ADR.md").exists()
+        assert runner.invoke(cli, ["new", "design", "--out", "docs"]).exit_code == 0
+        assert (tmp_path / "docs" / "DESIGN.md").exists()
         # unknown template
         assert runner.invoke(cli, ["new", "nope"]).exit_code == 1
 
@@ -107,3 +107,95 @@ class TestCommands:
         r = runner.invoke(cli, ["new", "adr", "--out", "../escape.md"])
         assert r.exit_code == 1
         assert not (tmp_path / "escape.md").exists()
+
+
+class TestDocuments:
+    def test_new_fills_date_and_title(self, runner, tmp_path, monkeypatch):
+        import datetime
+
+        monkeypatch.chdir(tmp_path)
+        r = runner.invoke(cli, ["new", "spec", "--title", "Doc search"])
+        assert r.exit_code == 0, r.output
+        text = (tmp_path / "SPEC.md").read_text()
+        assert text.startswith("# Feature Specification: Doc search")
+        assert datetime.date.today().isoformat() in text
+        assert "[YYYY-MM-DD]" not in text
+
+    def test_adrs_are_numbered(self, runner, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        runner.invoke(cli, ["new", "adr", "--title", "Use pgvector"])
+        runner.invoke(cli, ["new", "adr", "--title", "Hybrid search!"])
+        names = sorted(p.name for p in (tmp_path / "docs" / "adr").iterdir())
+        assert names == ["0001-use-pgvector.md", "0002-hybrid-search.md"]
+        assert (
+            "# Architecture Decision Record: Use pgvector"
+            in (tmp_path / "docs" / "adr" / "0001-use-pgvector.md").read_text()
+        )
+
+    def test_title_without_placeholder_is_appended(self):
+        from aiskills.documents import fill_template
+
+        assert fill_template("# Code Review Report\n", title="PR 12").startswith(
+            "# Code Review Report: PR 12"
+        )
+
+    def test_check_finds_placeholders(self, runner, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        runner.invoke(cli, ["new", "postmortem"])
+        r = runner.invoke(cli, ["check", "POSTMORTEM.md"])
+        assert r.exit_code == 1
+        assert "line" in r.output
+        data = json.loads(runner.invoke(cli, ["check", "POSTMORTEM.md", "--json"]).output)
+        assert data[0]["complete"] is False and data[0]["template_instructions_left"] is True
+
+    def test_check_passes_finished_document(self, runner, tmp_path):
+        doc = tmp_path / "done.md"
+        doc.write_text(
+            "# Done\n\n- [x] shipped\n- [ ] later\nSee [the docs](https://x.y)\n"
+            "> [!NOTE]\n> fine\n\n```\nif a[i] > [b]: pass\n```\nRecall: NOT MEASURED\n"
+        )
+        r = runner.invoke(cli, ["check", str(doc)])
+        assert r.exit_code == 0, r.output
+        assert "NOT MEASURED" in r.output
+
+    def test_every_template_creates_and_reports(self, runner, tmp_path, monkeypatch):
+        from aiskills.paths import find_templates_root
+
+        monkeypatch.chdir(tmp_path)
+        for tpl in list_templates(find_templates_root()):
+            if tpl.name == "CONTEXT":
+                continue
+            r = runner.invoke(cli, ["new", tpl.name, "--out", f"out/{tpl.name}.md"])
+            assert r.exit_code == 0, (tpl.name, r.output)
+
+
+class TestLibraryIntegrity:
+    def test_shipped_library_is_consistent(self):
+        from aiskills.validator import validate_library
+
+        result = validate_library(REPO)
+        assert result.errors == []
+        assert result.warnings == []
+
+    def test_broken_references_are_errors(self, tmp_path):
+        from aiskills.validator import validate_library
+
+        skill = tmp_path / "skills" / "testing" / "demo-skill"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text(
+            "---\nname: demo-skill\ndescription: Demo.\nversion: '0.1.0'\ncategory: testing\n"
+            "tags: [t]\nrisk: low\nstatus: alpha\nrelated-skills: [ghost-skill]\n---\n"
+            "Use `templates/MISSING.md`.\n"
+        )
+        (tmp_path / "templates").mkdir()
+        wf = tmp_path / "workflows" / "demo"
+        wf.mkdir(parents=True)
+        (wf / "README.md").write_text("# Demo\n\n### Stage 1: Plan (`no-such-skill`)\n")
+        messages = " ".join(e.message for e in validate_library(tmp_path).errors)
+        assert "ghost-skill" in messages
+        assert "MISSING.md" in messages
+        assert "no-such-skill" in messages
+
+    def test_validate_strict_cli(self, runner):
+        r = runner.invoke(cli, ["validate", "--strict"])
+        assert r.exit_code == 0, r.output

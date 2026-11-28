@@ -186,6 +186,7 @@ Present the completed checklist to the human. Obtain explicit written approval b
 - Documented risk acceptances (for items accepted as-is)
 - Written request for human approval
 - Production deployment sign-off (from human)
+- An on-call runbook using `templates/RUNBOOK.md` (health signals, rollback, kill switch)
 
 ## Validation
 

@@ -176,6 +176,7 @@ Before writing the fix:
   ```
 - A failing test that reproduces the bug
 - A fix that makes the test pass without breaking others
+- For production incidents, a blameless postmortem using `templates/POSTMORTEM.md`
 
 ## Validation
 

@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/karthikrshet/aiskills/actions/workflows/ci.yml/badge.svg)](https://github.com/karthikrshet/aiskills/actions/workflows/ci.yml)
 [![Validate Skills](https://github.com/karthikrshet/aiskills/actions/workflows/validate-skills.yml/badge.svg)](https://github.com/karthikrshet/aiskills/actions/workflows/validate-skills.yml)
-[![Tests](https://img.shields.io/badge/tests-132_passing-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-204_passing-brightgreen.svg)](tests/)
 [![Python](https://img.shields.io/badge/python-3.10%20%E2%80%93%203.13-blue.svg)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-0.2.0--alpha-orange.svg)](CHANGELOG.md)
@@ -226,15 +226,42 @@ aiskills workflow                 # list them
 aiskills workflow bug-fixing      # print one (paste it to your agent)
 ```
 
-### 7 document templates
+### 12 document templates
 
-The documents skills produce: [`SPEC`](templates/SPEC.md) · [`PRD`](templates/PRD.md) · [`DESIGN`](templates/DESIGN.md) · [`ADR`](templates/ADR.md) · [`EVALUATION`](templates/EVALUATION.md) · [`SECURITY`](templates/SECURITY.md) · [`REVIEW`](templates/REVIEW.md)
+The documents skills produce. `aiskills new` fills in today's date and your title; `aiskills check` tells you what is still unfilled.
+
+| Template | Produced by | For |
+|---|---|---|
+| [`SPEC`](templates/SPEC.md) | `requirements-analysis` | Requirements, constraints, acceptance criteria |
+| [`PRD`](templates/PRD.md) | `requirements-analysis` | Product-level initiatives spanning several features |
+| [`DESIGN`](templates/DESIGN.md) | `architecture-design`, `rag-architecture` | System design with an AI/LLM section |
+| [`ADR`](templates/ADR.md) | `architecture-design` | One decision, its alternatives and trade-offs (numbered `docs/adr/0001-…`) |
+| [`PLAN`](templates/PLAN.md) | `implementation-planning` | Ordered, reversible steps with approval gates |
+| [`TEST_PLAN`](templates/TEST_PLAN.md) | `tdd` | Test cases written before the code |
+| [`REVIEW`](templates/REVIEW.md) | `code-review` | Findings by severity |
+| [`EVALUATION`](templates/EVALUATION.md) | `rag-evaluation` | Measured metrics, `NOT MEASURED` for the rest |
+| [`SECURITY`](templates/SECURITY.md) | `ai-security-review` | OWASP GenAI Top 10 audit |
+| [`RUNBOOK`](templates/RUNBOOK.md) | `production-readiness` | Health signals, rollback, kill switch |
+| [`POSTMORTEM`](templates/POSTMORTEM.md) | `bug-diagnosis` | Blameless incident write-up and actions |
+| [`HANDOFF`](templates/HANDOFF.md) | `session-handoff` | Let another agent or engineer continue in five minutes |
 
 ```bash
-aiskills templates                # list them
-aiskills new SPEC                 # writes ./SPEC.md
-aiskills new ADR --out docs/adr   # writes docs/adr/ADR.md
+aiskills templates                                  # list them
+aiskills new SPEC --title "Doc search"              # ./SPEC.md, date and title filled
+aiskills new ADR --title "Use pgvector"             # docs/adr/0001-use-pgvector.md (auto-numbered)
+aiskills new POSTMORTEM --out docs/                 # docs/POSTMORTEM.md
+aiskills check SPEC.md docs/adr/*.md                # fails until every [bracketed] field is filled
 ```
+
+### Worked examples
+
+[`examples/`](examples/) shows finished documents for three fictional projects, so you can see what good output looks like:
+
+| Example | Documents |
+|---|---|
+| [RAG pipeline](examples/rag-pipeline/) | [SPEC](examples/rag-pipeline/SPEC.md), [ADR](examples/rag-pipeline/docs/adr/0001-use-pgvector.md), [EVALUATION](examples/rag-pipeline/EVALUATION.md) |
+| [Bug fix](examples/bug-fix/) | [TEST_PLAN](examples/bug-fix/TEST_PLAN.md), [POSTMORTEM](examples/bug-fix/POSTMORTEM.md) |
+| [Feature](examples/feature-addition/) | [PLAN](examples/feature-addition/PLAN.md), [REVIEW](examples/feature-addition/REVIEW.md) |
 
 ---
 
@@ -252,8 +279,9 @@ aiskills new ADR --out docs/adr   # writes docs/adr/ADR.md
 | `aiskills show SKILL` | Print the full `SKILL.md`. `--portable` prints the installed format |
 | `aiskills workflow [NAME]` | List workflows or print one |
 | `aiskills templates` | List document templates |
-| `aiskills new TEMPLATE` | Create a document from a template. `--out PATH`, `--force` |
-| `aiskills validate` | Check every skill against the spec (frontmatter, 13 sections, no placeholders) |
+| `aiskills new TEMPLATE` | Create a document from a template with the date filled in. `--title`, `--out PATH`, `--force`; ADRs are auto-numbered |
+| `aiskills check FILE…` | Report unfilled `[placeholders]` in documents (exits non-zero, so it works in CI) |
+| `aiskills validate [--strict]` | Check every skill against the spec, and that related skills, template links and workflow stages all exist |
 | `aiskills doctor` | Check the project: `AGENTS.md`, `CONTEXT.md`, installed skills, suspicious content |
 | `aiskills mcp` | Run the MCP server (`--transport stdio`, `sse` or `streamable-http`) |
 
@@ -367,10 +395,10 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev,mcp]"
 pre-commit install            # optional: run the checks before every commit
 
-pytest                        # 132 tests
+pytest                        # 204 tests
 ruff check cli tests
 ruff format --check cli tests
-aiskills validate
+aiskills validate --strict
 ```
 
 **Every pull request must pass** (enforced by CI):
@@ -380,7 +408,8 @@ aiskills validate
 | Tests | Python 3.10, 3.11, 3.12 and 3.13 on Linux, plus Windows and macOS |
 | Coverage | At or above 85% (`--cov-fail-under=85`) |
 | Lint and format | `ruff check` and `ruff format --check` |
-| Skills | `aiskills validate` and `aiskills doctor` pass |
+| Skills | `aiskills validate --strict` (schema plus cross-references) and `aiskills doctor` pass |
+| Docs | Every relative link in the Markdown resolves; every example document passes `aiskills check` |
 | Package | The built wheel is installed in a clean environment and smoke-tested from an empty project |
 | Dependencies | `pip-audit` finds no known vulnerabilities |
 
@@ -406,7 +435,7 @@ Pull requests use the [PR checklist](.github/pull_request_template.md) and need 
 
 ## Roadmap
 
-- **0.2.0 (now):** `install`, `uninstall` and `status` for 6 agents, packaged library, workflows and templates from the CLI, JSON output, hardened file handling, 132 tests.
+- **0.2.0 (now):** `install`, `uninstall` and `status` for 6 agents, packaged library, workflows and 12 templates from the CLI, document creation and checking, worked examples, JSON output, hardened file handling, 204 tests.
 - **0.3:** publish to PyPI, memory-design and tool-use evaluation skills, skill chaining.
 - **0.4:** built-in RAGAS / DeepEval evaluation runners.
 - **1.0:** stable release after community feedback.
