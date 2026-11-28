@@ -1,79 +1,48 @@
 # Gemini CLI Adapter
 
-This guide explains how to use AISkills with Gemini CLI.
+Gemini CLI loads skills in the open Agent Skills format: one folder per skill with a `SKILL.md` inside.
+AISkills installs its 22 skills there in that format.
 
----
-
-## How Gemini CLI Discovers Skills
-
-Gemini CLI (the `agy` CLI / Antigravity IDE) auto-discovers skills from `.agents/skills/` in the workspace root. Skills with SKILL.md format are loaded on demand based on task context.
-
----
-
-## Setup
-
-### Install skills in your workspace
+## Install
 
 ```bash
-# In your project root
-mkdir -p .agents/skills
+pipx install "git+https://github.com/karthikrshet/aiskills"      # or: pip install "git+https://github.com/karthikrshet/aiskills"
 
-# Copy specific skills
-cp -r /path/to/aiskills/skills/discovery/repository-discovery .agents/skills/
-cp -r /path/to/aiskills/skills/ai/rag/rag-architecture .agents/skills/
-
-# Or copy all AISkills
-cp -r /path/to/aiskills/skills/* .agents/skills/
+cd your-project
+aiskills init --agent gemini     # AGENTS.md + CONTEXT.md + skills in .gemini/skills/
 ```
 
-### Initialize project context
+| Scope | Command | Folder |
+|---|---|---|
+| This project (commit it so your team gets it) | `aiskills install gemini` | `.gemini/skills/` |
+| Every project on your machine | `aiskills install gemini --global` | `~/.gemini/skills/` |
+| Only some skills | `aiskills install gemini --skill tdd --skill grill-me` | |
+
+Each skill lands as `.gemini/skills/<skill-name>/SKILL.md`. Skills that link to a template
+(ADR, SPEC, EVALUATION …) get a copy in `<skill-name>/templates/`, so the links keep working.
+
+## Update and remove
 
 ```bash
-aiskills init
-# Creates AGENTS.md and CONTEXT.md in project root
+aiskills status                 # what is installed, and whether updates are available
+aiskills install gemini        # update; skills you edited are kept (add --force to replace them)
+aiskills uninstall gemini      # removes only what AISkills installed
 ```
 
-Gemini CLI reads `AGENTS.md` before starting tasks.
+## Using the skills
 
----
+Gemini CLI loads skill names and descriptions at startup and the full skill only when needed,
+so all 22 skills cost very little context. Ask for one by name if you want it explicitly:
 
-## Using Skills with Gemini CLI
-
-### Auto-discovery
-
-```
-User: Evaluate the RAG pipeline quality.
-Gemini CLI: [activates rag-evaluation skill]
+```text
+Use the rag-architecture skill to design search over our docs.
 ```
 
-### Explicit reference
+`aiskills install all` installs for Claude Code, the shared `.agents/skills/` folder and Gemini CLI at once.
 
+
+## Check the setup
+
+```bash
+aiskills doctor
 ```
-User: Use the ai-security-review skill to audit this system before deployment.
-```
-
----
-
-## Recommended AGENTS.md for Gemini CLI
-
-```markdown
-# AGENTS.md
-
-Before any task:
-1. Read CONTEXT.md
-2. Apply repository-discovery skill
-3. Select relevant AISkills workflow
-4. Respect all human approval gates
-```
-
----
-
-## Notes
-
-- Gemini CLI works well with the full skill set
-- `CONTEXT.md` provides strong grounding for Gemini's context understanding
-- Skills in `.agents/skills/` are auto-discovered; no configuration needed
-
----
-
-*AISkills v0.1.0 — Gemini CLI adapter guide*

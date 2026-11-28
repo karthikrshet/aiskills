@@ -138,4 +138,4 @@ Ask the human. A brief clarification question is always better than a wrong assu
 
 ---
 
-*This file is part of AISkills v0.1.0. See [README.md](README.md) for full documentation.*
+*This file is part of AISkills v0.2.0. See [README.md](README.md) for full documentation.*

@@ -193,11 +193,11 @@ class TestMCPBusinessLogic:
         assert "was not found" in missing
 
     def test_prompt_workflow(self, sample_project_root: Path):
-        prompt = prompt_workflow(sample_project_root, "feature-development")
+        prompt = prompt_workflow(sample_project_root / "workflows", "feature-development")
         assert "AISkills Engineering Workflow: feature-development" in prompt
         assert "Step 1: Discover" in prompt
 
-        missing = prompt_workflow(sample_project_root, "ghost-workflow")
+        missing = prompt_workflow(sample_project_root / "workflows", "ghost-workflow")
         assert "Workflow 'ghost-workflow' not found" in missing
 
 
@@ -248,4 +248,56 @@ class TestMCPCLI:
             result = runner.invoke(cli, ["mcp"])
             assert result.exit_code == 1
             assert "MCP support is not installed" in result.output
-            assert 'pip install "aiskills[mcp]"' in result.output
+            assert 'pip install "aiskills[mcp] @ git+' in result.output
+
+
+class TestMCPLibraryTools:
+    REPO = Path(__file__).resolve().parents[1]
+
+    def test_list_workflows_and_templates(self):
+        from aiskills.mcp_server import tool_get_template, tool_list_workflows
+
+        names = {w["name"] for w in tool_list_workflows(self.REPO / "workflows")}
+        assert "bug-fixing" in names
+        spec = tool_get_template(self.REPO / "templates", "spec")
+        assert spec["found"] is True and "content" in spec
+        missing = tool_get_template(self.REPO / "templates", "nope")
+        assert missing["found"] is False and "SPEC" in missing["available_templates"]
+
+    def test_workflow_prompt_works_outside_the_repo(self, tmp_path, monkeypatch):
+        """Regression: run_workflow used to look for workflows/ in the user's project."""
+        monkeypatch.chdir(tmp_path)
+        from aiskills.mcp_server import prompt_workflow
+        from aiskills.paths import find_workflows_root
+
+        text = prompt_workflow(find_workflows_root(), "bug-fixing")
+        assert "Bug Fixing Workflow" in text
+
+
+@pytest.mark.skipif(
+    not __import__("aiskills.mcp_server").mcp_server.is_mcp_available(), reason="mcp not installed"
+)
+class TestMCPPathGuard:
+    def test_doctor_and_validate_refuse_outside_paths(self, tmp_path):
+        import asyncio
+        import json as _json
+
+        from aiskills.mcp_server import create_mcp_server
+
+        project = tmp_path / "project"
+        project.mkdir()
+        server = create_mcp_server(project_root=project)
+
+        async def call(name, args):
+            out = await server.call_tool(name, args)
+            if isinstance(out, tuple):  # older SDKs return (content, structured)
+                out = out[0]
+            blocks = getattr(out, "content", out)
+            return _json.loads(blocks[0].text)
+
+        bad = asyncio.run(call("check_doctor", {"project_dir": "/"}))
+        assert "error" in bad
+        bad = asyncio.run(call("validate_skills", {"skills_dir": "/etc"}))
+        assert bad["is_valid"] is False
+        ok = asyncio.run(call("check_doctor", {}))
+        assert "findings" in ok

@@ -8,6 +8,7 @@ from pathlib import Path
 import yaml
 
 from aiskills.models import SkillMetadata
+from aiskills.safety import MAX_SKILL_BYTES
 from aiskills.search import search_skills
 
 VALID_RISK = {"low", "medium", "high"}
@@ -62,7 +63,19 @@ class SkillRegistry:
             self._loaded = True
             return
 
+        root = self.skills_root.resolve()
         for skill_md in sorted(self.skills_root.rglob("SKILL.md")):
+            # Never follow a symlink that points outside the library.
+            try:
+                real = skill_md.resolve()
+            except OSError:
+                continue
+            if root not in real.parents:
+                self._errors.append(f"{skill_md}: skipped (symlink points outside {root})")
+                continue
+            if skill_md.stat().st_size > MAX_SKILL_BYTES:
+                self._errors.append(f"{skill_md}: skipped (larger than {MAX_SKILL_BYTES} bytes)")
+                continue
             try:
                 metadata = _parse_skill_md(skill_md)
             except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
@@ -71,6 +84,10 @@ class SkillRegistry:
 
             if metadata is None:
                 self._errors.append(f"{skill_md}: missing or malformed YAML frontmatter")
+                continue
+
+            if not NAME_PATTERN.match(str(metadata.name)):
+                self._errors.append(f"{skill_md}: invalid skill name {metadata.name!r}")
                 continue
 
             if metadata.name in self._skills:

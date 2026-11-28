@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from aiskills import __version__
 from aiskills.main import cli
 from click.testing import CliRunner
 
@@ -18,36 +19,36 @@ class TestCLIVersion:
     def test_version_flag(self, runner):
         result = runner.invoke(cli, ["--version"])
         assert result.exit_code == 0
-        assert "0.1.0" in result.output
+        assert __version__ in result.output
 
 
 class TestCLIInit:
-    def test_init_creates_agents_md(self, runner, tmp_path):
-        with runner.isolated_filesystem(temp_dir=tmp_path):
-            result = runner.invoke(cli, ["init"])
-            assert result.exit_code == 0
-            assert Path("AGENTS.md").exists()
+    def test_init_creates_agents_md(self, runner, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        result = runner.invoke(cli, ["init"])
+        assert result.exit_code == 0
+        assert Path("AGENTS.md").exists()
 
-    def test_init_creates_context_md(self, runner, tmp_path):
-        with runner.isolated_filesystem(temp_dir=tmp_path):
-            result = runner.invoke(cli, ["init"])
-            assert result.exit_code == 0
-            assert Path("CONTEXT.md").exists()
+    def test_init_creates_context_md(self, runner, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        result = runner.invoke(cli, ["init"])
+        assert result.exit_code == 0
+        assert Path("CONTEXT.md").exists()
 
-    def test_init_does_not_overwrite_existing_agents_md(self, runner, tmp_path):
-        with runner.isolated_filesystem(temp_dir=tmp_path):
-            Path("AGENTS.md").write_text("# Existing AGENTS.md content")
-            result = runner.invoke(cli, ["init"])
-            assert result.exit_code == 0
-            assert "AGENTS.md" in result.output
-            # Content should not be overwritten
-            assert Path("AGENTS.md").read_text() == "# Existing AGENTS.md content"
+    def test_init_does_not_overwrite_existing_agents_md(self, runner, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        Path("AGENTS.md").write_text("# Existing AGENTS.md content")
+        result = runner.invoke(cli, ["init"])
+        assert result.exit_code == 0
+        assert "AGENTS.md" in result.output
+        # Content should not be overwritten
+        assert Path("AGENTS.md").read_text() == "# Existing AGENTS.md content"
 
-    def test_init_reports_created_files(self, runner, tmp_path):
-        with runner.isolated_filesystem(temp_dir=tmp_path):
-            result = runner.invoke(cli, ["init"])
-            assert "AGENTS.md" in result.output
-            assert "CONTEXT.md" in result.output
+    def test_init_reports_created_files(self, runner, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        result = runner.invoke(cli, ["init"])
+        assert "AGENTS.md" in result.output
+        assert "CONTEXT.md" in result.output
 
 
 class TestCLIList:

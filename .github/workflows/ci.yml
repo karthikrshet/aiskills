@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.10", "3.11", "3.12"]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
 
     steps:
       - name: Checkout repository
@@ -30,8 +30,69 @@ jobs:
       - name: Install dependencies
         run: pip install -e ".[dev]"
 
+      - name: Run tests (coverage must stay at or above 85%)
+        run: python -m pytest tests/ --tb=short --cov=aiskills --cov-report=term-missing --cov-fail-under=85
+
+  cross-platform:
+    name: Tests on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+
       - name: Run tests
-        run: python -m pytest tests/ -v --tb=short
+        run: python -m pytest tests/ --tb=short
+
+  package:
+    name: Built package works outside the repo
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Build wheel and sdist
+        run: |
+          python -m pip install --upgrade build
+          python -m build
+
+      - name: Install the wheel in a clean virtualenv
+        run: |
+          python -m venv /tmp/venv
+          /tmp/venv/bin/pip install dist/*.whl
+
+      - name: Smoke test from an empty project
+        run: |
+          mkdir /tmp/project && cd /tmp/project && git init -q
+          A=/tmp/venv/bin/aiskills
+          $A --version
+          test "$($A list --json | python -c 'import json,sys; print(len(json.load(sys.stdin)))')" -ge 20
+          $A show tdd | grep -q "name: tdd"
+          $A workflow bug-fixing | grep -q "Bug Fixing"
+          $A init --agent claude-code
+          test -f .claude/skills/tdd/SKILL.md
+          test -f .claude/skills/rag-evaluation/templates/EVALUATION.md
+          $A install agents
+          $A status
+          $A new SPEC && test -f SPEC.md
+          $A doctor
 
   lint:
     name: Lint

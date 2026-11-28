@@ -19,7 +19,7 @@ The AISkills MCP server exposes engineering workflows, skill search, validation,
 Install AISkills with the `mcp` extra:
 
 ```bash
-pip install "aiskills[mcp]"
+pip install "aiskills[mcp] @ git+https://github.com/karthikrshet/aiskills"
 ```
 
 Verify the installation:

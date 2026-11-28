@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
+import pytest
 from aiskills.registry import SkillRegistry, _parse_skill_md
 
 SKILL_A = """\
@@ -256,3 +258,48 @@ class TestSkillRegistry:
 
         assert registry.all() == []
         assert any("missing or malformed YAML frontmatter" in error for error in registry.errors)
+
+
+class TestRegistryHardening:
+    """The registry must never be tricked into loading files from outside the library."""
+
+    GOOD = (
+        "---\nname: {name}\ndescription: A test skill.\nversion: '0.1.0'\n"
+        "category: testing\ntags: [t]\nrisk: low\nstatus: alpha\n---\n# T\n"
+    )
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="symlinks need admin rights on Windows")
+    def test_symlink_outside_library_is_skipped(self, tmp_path):
+        from aiskills.registry import SkillRegistry
+
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        (outside / "SKILL.md").write_text(self.GOOD.format(name="sneaky-skill"))
+        lib = tmp_path / "lib"
+        (lib / "x").mkdir(parents=True)
+        (lib / "x" / "link").symlink_to(outside, target_is_directory=True)
+        (lib / "y").mkdir()
+        (lib / "y" / "SKILL.md").symlink_to(outside / "SKILL.md")
+        reg = SkillRegistry(lib)
+        assert reg.get("sneaky-skill") is None
+
+    def test_oversized_skill_is_skipped(self, tmp_path):
+        from aiskills.registry import SkillRegistry
+        from aiskills.safety import MAX_SKILL_BYTES
+
+        d = tmp_path / "big"
+        d.mkdir()
+        (d / "SKILL.md").write_text(self.GOOD.format(name="big-skill") + "x" * MAX_SKILL_BYTES)
+        reg = SkillRegistry(tmp_path)
+        assert reg.get("big-skill") is None
+        assert any("larger than" in e for e in reg.errors)
+
+    def test_path_like_name_is_rejected(self, tmp_path):
+        from aiskills.registry import SkillRegistry
+
+        d = tmp_path / "evil"
+        d.mkdir()
+        (d / "SKILL.md").write_text(self.GOOD.format(name="../../evil"))
+        reg = SkillRegistry(tmp_path)
+        assert reg.all() == []
+        assert any("invalid skill name" in e for e in reg.errors)
