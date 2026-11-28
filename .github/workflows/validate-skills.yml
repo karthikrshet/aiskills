@@ -32,7 +32,7 @@ jobs:
         run: pip install -e .
 
       - name: Validate all skills
-        run: python -m aiskills validate --skills-dir skills/
+        run: python -m aiskills validate --skills-dir skills/ --strict
         env:
           AISKILLS_DIR: ${{ github.workspace }}
 

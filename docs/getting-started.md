@@ -185,7 +185,7 @@ This checks:
 
 - Read [Concepts](concepts.md) to understand the AISkills model
 - Explore [AI Engineering](ai-engineering.md) for RAG, agent, and evaluation skills
-- See [Workflows](workflows.md) for end-to-end engineering pipelines
+- See [Workflows](../workflows/) for end-to-end engineering pipelines
 - Read [Skill Authoring](skill-authoring.md) to create your own skills
 
 ---

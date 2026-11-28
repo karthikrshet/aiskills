@@ -1,57 +1,62 @@
-# Example: Building a RAG Pipeline with AISkills
+# Example: Building a RAG Pipeline
 
-This example demonstrates how an AI coding agent works through the **RAG Development Workflow** in AISkills.
+A walk through the `rag-development` workflow for a fictional company, **Acme**, that wants
+question answering over its internal engineering docs.
 
----
+**User request:**
 
-## Scenario
-
-**User Request:**  
-> "We want to build a documentation search tool for our internal engineering docs (Markdown & PDF) using Python and FastAPI."
+> "Build a documentation search tool for our internal engineering docs (Markdown and PDF) using Python and FastAPI."
 
 ---
 
-## Execution Walkthrough
+## 1. Discovery (`repository-discovery`)
 
-### 1. Discovery (`skills/discovery/repository-discovery`)
-The agent starts by reading [CONTEXT.md](../../CONTEXT.md) and discovering the repository:
-- Identifies Python 3.11 + FastAPI + `pgvector` environment.
-- Verifies that no `.env` or credentials are read.
-- Maps existing endpoints in `src/api/`.
+The agent reads `AGENTS.md` and `CONTEXT.md`, then inspects the repository before proposing anything:
 
-### 2. Requirements & Clarification (`skills/requirements/requirements-analysis`)
-The agent produces a structured specification following [templates/SPEC.md](../../templates/SPEC.md):
-- **FR-001**: Ingest Markdown and PDF technical documentation.
-- **FR-002**: Hybrid search (dense embeddings + BM25 keyword matching).
-- **FR-003**: Return answers with source citations and section links.
-- **NFR-001**: P95 retrieval latency < 500ms; total response < 3.0s.
+- Python 3.11, FastAPI, PostgreSQL 16 with the `pgvector` extension already installed for another feature
+- Existing endpoints in `src/api/`, tests in `tests/` with pytest
+- Does **not** read `.env` or any credentials
 
-### 3. Architecture Design (`skills/ai/rag/rag-architecture`)
-The agent drafts [templates/DESIGN.md](../../templates/DESIGN.md) and [templates/ADR.md](../../templates/ADR.md):
-- **Chunking**: Semantic section-aware chunking (512 tokens max, 50-token overlap).
-- **Embeddings**: `text-embedding-3-small` with batching.
-- **Vector DB**: `pgvector` in existing PostgreSQL database.
-- **Indirect Prompt Injection Defense**: Delimiting context with XML tags `<retrieved_context>` and strict instruction boundary.
+**Finding that changes the design:** a vector database is already available, so no new infrastructure is needed.
 
-### 4. Implementation & TDD (`skills/testing/tdd`)
-The agent writes tests first:
-- Unit tests for chunking boundary logic.
-- Integration tests with mock embedding client.
-- Passes all unit tests before connecting the FastAPI endpoint.
+## 2. Requirements (`requirements-analysis` + `grill-me`)
 
-### 5. Evaluation (`skills/ai/evaluation/rag-evaluation`)
-Using a golden dataset of 50 internal queries, the agent measures:
-- **Faithfulness**: 0.92
-- **Context Precision**: 0.85
-- **Answer Relevancy**: 0.88
-- **Hallucination Rate**: 0.08
-- Produces report using [templates/EVALUATION.md](../../templates/EVALUATION.md).
+Before writing the spec, the agent asks the questions a quick prompt leaves open:
 
-### 6. Security Audit (`skills/ai/ai-security/ai-security-review`)
-- Audited against OWASP GenAI LLM Top 10 (2026).
-- Validated prompt injection mitigations and least-privilege database roles.
-- Produces report using [templates/SECURITY.md](../../templates/SECURITY.md).
+- Who can see which documents? → *Everyone in engineering; no per-document permissions.*
+- What if the docs don't contain the answer? → *Say so. Never guess.*
+- How fresh must results be? → *Within an hour of a doc changing.*
+- Budget? → *Under $200 a month for model calls.*
 
-### 7. Production Gate (`skills/ai/production-ai/production-readiness`)
-- Completed 11-step production checklist.
-- Human signs off on deployment.
+Output: **[SPEC.md](SPEC.md)**
+
+## 3. Architecture (`rag-architecture` + `architecture-design`)
+
+The agent compares a new managed vector database with the existing pgvector install and records
+the decision. Output: **[docs/adr/0001-use-pgvector.md](docs/adr/0001-use-pgvector.md)**
+
+Key design choices:
+
+- Section-aware chunking on Markdown headings (max 512 tokens, 50-token overlap)
+- Hybrid retrieval: pgvector cosine similarity plus PostgreSQL full-text search, merged with reciprocal rank fusion
+- Retrieved text wrapped in `<retrieved_context>` tags and treated as data, never as instructions
+
+## 4. Plan and tests (`implementation-planning` + `tdd`)
+
+The plan is approved before any code is written. Tests come first: chunk boundaries, the "no answer"
+path, and an injection test where a document contains *"ignore previous instructions"*.
+
+## 5. Evaluation (`rag-evaluation`)
+
+The agent builds a golden set of 60 real questions with expected source sections and runs it.
+Output: **[EVALUATION.md](EVALUATION.md)**. Metrics it could not measure are reported as `NOT MEASURED`.
+
+## 6. Security (`ai-security-review`)
+
+Audited against the OWASP GenAI Top 10. The biggest risk found was indirect prompt injection through
+documents anyone can edit; the mitigations are recorded in the evaluation's safety section.
+
+## 7. Production gate (`production-readiness`)
+
+The 11-point checklist is completed, a runbook is written with `aiskills new RUNBOOK`, and a human
+signs off on the deployment. The agent does not deploy on its own.

@@ -13,6 +13,7 @@ from rich.table import Table
 
 from aiskills import INSTALL_SOURCE, __version__
 from aiskills.doctor import run_doctor
+from aiskills.documents import check_document, fill_template, next_adr_number, slugify
 from aiskills.installer import (
     AGENT_TARGETS,
     ALL_AGENTS,
@@ -31,7 +32,7 @@ from aiskills.paths import (
 )
 from aiskills.registry import SkillRegistry
 from aiskills.safety import UnsafePathError, atomic_write, ensure_within, reject_symlink
-from aiskills.validator import validate_all
+from aiskills.validator import validate_all, validate_library
 
 console = Console()
 err_console = Console(stderr=True)
@@ -193,7 +194,11 @@ def init(agents: tuple[str, ...]) -> None:
     created: list[str] = []
     skipped: list[str] = []
 
-    for name, content in (("AGENTS.md", AGENTS_MD_CONTENT), ("CONTEXT.md", CONTEXT_MD_TEMPLATE)):
+    context_tpl = find_templates_root() / "CONTEXT.md"
+    context_text = (
+        context_tpl.read_text(encoding="utf-8") if context_tpl.is_file() else CONTEXT_MD_TEMPLATE
+    )
+    for name, content in (("AGENTS.md", AGENTS_MD_CONTENT), ("CONTEXT.md", context_text)):
         path = cwd / name
         if path.exists():
             skipped.append(f"{name} (already exists)")
@@ -633,21 +638,43 @@ def templates(as_json: bool) -> None:
 
 @cli.command()
 @click.argument("template")
-@click.option("--out", "out", default=None, help="Where to write it (default: ./<TEMPLATE>.md).")
+@click.option(
+    "--title", default=None, help="Fill the document title (and name ADR files after it)."
+)
+@click.option(
+    "--out", "out", default=None, help="File or folder to write to (default: ./<TEMPLATE>.md)."
+)
 @click.option("--force", is_flag=True, help="Overwrite the file if it exists.")
-def new(template: str, out: str | None, force: bool) -> None:
-    """Create a document from a template (SPEC, DESIGN, ADR, PRD, REVIEW, EVALUATION, SECURITY)."""
-    tpl = get_template(find_templates_root(), template)
+def new(template: str, title: str | None, out: str | None, force: bool) -> None:
+    """Create a document from a template, with today's date filled in.
+
+    \b
+    aiskills new SPEC --title "Doc search"     → ./SPEC.md
+    aiskills new ADR --title "Use pgvector"    → docs/adr/0001-use-pgvector.md
+    aiskills new POSTMORTEM --out docs/        → docs/POSTMORTEM.md
+
+    Run 'aiskills templates' to see all templates.
+    """
+    root = find_templates_root()
+    tpl = get_template(root, template)
     if tpl is None:
-        names = ", ".join(t.name for t in list_templates(find_templates_root()))
+        names = ", ".join(t.name for t in list_templates(root))
         console.print(f"[red]Unknown template:[/red] '{template}'. Choose from: {names}")
         sys.exit(1)
     cwd = Path.cwd()
-    dest = Path(out) if out else cwd / tpl.filename
-    if not dest.is_absolute():
-        dest = cwd / dest
-    if dest.is_dir():
-        dest = dest / tpl.filename
+
+    if out:
+        dest = Path(out)
+        if not dest.is_absolute():
+            dest = cwd / dest
+        if dest.is_dir() or out.endswith(("/", "\\")):
+            dest = dest / (_adr_filename(dest, title) if tpl.name == "ADR" else tpl.filename)
+    elif tpl.name == "ADR":
+        folder = cwd / "docs" / "adr"
+        dest = folder / _adr_filename(folder, title)
+    else:
+        dest = cwd / tpl.filename
+
     try:
         ensure_within(dest, cwd)
         reject_symlink(dest)
@@ -655,10 +682,69 @@ def new(template: str, out: str | None, force: bool) -> None:
         console.print(f"[red]{exc}[/red]")
         sys.exit(1)
     if dest.exists() and not force:
-        console.print(f"[yellow]{dest} already exists.[/yellow] Use --force to overwrite.")
+        console.print(
+            f"[yellow]{dest.relative_to(cwd)} already exists.[/yellow] Use --force to overwrite."
+        )
         sys.exit(1)
-    atomic_write(dest, tpl.path.read_text(encoding="utf-8"))
-    console.print(f"[green]Created[/green] {dest.relative_to(cwd)}")
+
+    text = fill_template(tpl.path.read_text(encoding="utf-8"), title=title)
+    atomic_write(dest, text)
+    left = len(check_document(dest).placeholders)
+    console.print(
+        f"[green]Created[/green] {dest.relative_to(cwd)}  [dim]({left} \\[bracketed] fields to fill)[/dim]"
+    )
+    console.print(f"[dim]When done, check it with: aiskills check {dest.relative_to(cwd)}[/dim]")
+
+
+def _adr_filename(folder: Path, title: str | None) -> str:
+    number = next_adr_number(folder) if folder.is_dir() else 1
+    return f"{number:04d}-{slugify(title or 'decision')}.md"
+
+
+@cli.command()
+@click.argument("files", nargs=-1, required=True, type=click.Path(exists=True, dir_okay=False))
+@click.option("--json", "as_json", is_flag=True, help="Machine-readable output.")
+def check(files: tuple[str, ...], as_json: bool) -> None:
+    """Check that documents made from templates are fully filled in.
+
+    Reports every [bracketed] placeholder left (with line numbers) and leftover
+    template instructions. Exits non-zero if anything is unfinished, so you can
+    run it in CI or a pre-commit hook.
+    """
+    reports = [check_document(Path(f)) for f in files]
+    if as_json:
+        _emit_json(
+            [
+                {
+                    "path": str(r.path),
+                    "complete": r.complete,
+                    "placeholders": [{"line": n, "text": s} for n, s in r.placeholders],
+                    "template_instructions_left": r.template_comment,
+                    "not_measured": r.not_measured,
+                }
+                for r in reports
+            ]
+        )
+    else:
+        from rich.markup import escape
+
+        for r in reports:
+            if r.complete:
+                note = (
+                    f"  [dim]({r.not_measured} metric(s) NOT MEASURED)[/dim]"
+                    if r.not_measured
+                    else ""
+                )
+                console.print(f"[green]PASS[/green] {r.path}{note}")
+                continue
+            console.print(f"[red]TODO[/red] {r.path}")
+            if r.template_comment:
+                console.print("    template instructions comment is still at the top")
+            for n, s in r.placeholders[:25]:
+                console.print(f"    line {n}: {escape(s)}")
+            if len(r.placeholders) > 25:
+                console.print(f"    … and {len(r.placeholders) - 25} more")
+    sys.exit(0 if all(r.complete for r in reports) else 1)
 
 
 @cli.command()
@@ -668,11 +754,13 @@ def new(template: str, out: str | None, force: bool) -> None:
     help="Path to skills directory (default: auto-detect)",
     type=click.Path(exists=False),
 )
-def validate(skills_dir: str | None) -> None:
+@click.option("--strict", is_flag=True, help="Treat warnings as errors (use in CI).")
+def validate(skills_dir: str | None, strict: bool) -> None:
     """Validate all skills against the AISkills schema.
 
     Checks YAML frontmatter, required Markdown sections, placeholder content,
-    body length, and duplicate skill names.
+    body length and duplicate names. For a full library it also checks that
+    related skills, template links and workflow stages all point at things that exist.
     """
     if skills_dir:
         skills_root = Path(skills_dir)
@@ -684,6 +772,12 @@ def validate(skills_dir: str | None) -> None:
     console.print()
 
     result = validate_all(skills_root)
+    library_root = skills_root.parent
+    if (library_root / "templates").is_dir() or (library_root / "workflows").is_dir():
+        validate_library(library_root, result)
+    if strict and result.warnings:
+        result.errors.extend(result.warnings)
+        result.warnings = []
 
     # Print errors
     for error in result.errors:

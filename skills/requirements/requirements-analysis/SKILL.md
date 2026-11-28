@@ -152,6 +152,7 @@ A completed feature specification using `templates/SPEC.md`, containing:
 - Explicit constraints
 - Success/acceptance criteria
 - List of open questions requiring human input
+- For product-level initiatives spanning several features, a PRD using `templates/PRD.md`
 
 ## Validation
 

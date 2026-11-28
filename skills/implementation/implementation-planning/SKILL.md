@@ -146,7 +146,7 @@ Ask: "Please review this implementation plan. Reply 'proceed' to begin, or provi
 
 ## Expected Output
 
-A numbered implementation plan document containing:
+A numbered implementation plan document (use `templates/PLAN.md`) containing:
 - Change inventory
 - Ordered steps, each with description, files, validation, and reversibility
 - Clearly marked approval gates

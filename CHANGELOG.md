@@ -15,6 +15,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **`init` copied AISkills' own `CONTEXT.md` into user projects.** It now writes a proper template with placeholders that `doctor` recognises.
 - Install instructions pointed at `pip install aiskills`, which is not on PyPI. All docs and CLI messages now use the GitHub source.
 - Adapter guides used `cp -r skills/*`, which produced nested folders agents cannot read.
+- The RAG example showed evaluation scores without saying they were example data, against the project's own evaluation-honesty rule.
 - Packaging used the deprecated license table; now an SPDX expression.
 
 ### Added
@@ -27,6 +28,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - `--json` output for `list`, `search`, `info`, `status`, `workflow` and `templates`; `--category` and `--risk` filters for `list`; "did you mean" suggestions.
 - MCP tools `list_workflows`, `get_workflow` and `get_template`.
 - `doctor` checks whether skills are installed for an agent and up to date.
+- Five new templates: `PLAN`, `TEST_PLAN`, `RUNBOOK`, `POSTMORTEM` and `HANDOFF` (12 in total), each linked from the skill that produces it. `CONTEXT.md` is now a template too.
+- `aiskills new` fills in today's date and `--title`, and numbers ADRs automatically (`docs/adr/0001-…`).
+- `aiskills check` reports unfilled `[placeholders]` and leftover template instructions in documents, with line numbers; exits non-zero for CI.
+- `aiskills validate` now checks the whole library: related skills, template links and workflow stages must all exist. `--strict` turns warnings into errors.
+- Worked examples with finished documents for a RAG pipeline, a bug fix and a feature.
 
 ### Security
 
@@ -37,7 +43,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 - CI now enforces 85% coverage, runs on Python 3.10–3.13 plus Windows and macOS, and smoke-tests the built wheel from an empty project.
 - Added CODEOWNERS, a pull request checklist, issue forms and a pre-commit configuration.
-- Test suite grew from 84 to 132 tests.
+- Test suite grew from 84 to 204 tests, including link checks for every Markdown file and completeness checks for every example.
 
 ---
 

@@ -91,7 +91,9 @@ jobs:
           test -f .claude/skills/rag-evaluation/templates/EVALUATION.md
           $A install agents
           $A status
-          $A new SPEC && test -f SPEC.md
+          $A new SPEC --title "Smoke test" && test -f SPEC.md
+          $A new ADR --title "First decision" && test -f docs/adr/0001-first-decision.md
+          if $A check SPEC.md; then echo "check should fail on an unfilled template"; exit 1; fi
           $A doctor
 
   lint:
@@ -135,7 +137,7 @@ jobs:
         run: pip install -e .
 
       - name: Validate all skills
-        run: python -m aiskills validate --skills-dir skills/
+        run: python -m aiskills validate --skills-dir skills/ --strict
         env:
           AISKILLS_DIR: ${{ github.workspace }}
 
